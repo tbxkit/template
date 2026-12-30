@@ -158,3 +158,7 @@ TEBEX_PUBLIC_TOKEN=... docker compose up --build
 ```
 
 There's no database or cache to orchestrate — `compose.yaml` exists purely as a convenience wrapper around the one stateless container, not for multi-service orchestration. Docker is one deployment option among several here, not a requirement.
+
+## License
+
+[MIT](LICENSE)
