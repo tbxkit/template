@@ -29,6 +29,11 @@ export default defineConfig({
   reporter: "list",
   expect: { timeout: 10_000 },
   use: {
+    // The same locale as the servers below. Prices are formatted in the default
+    // locale of whichever side renders (lib/tebex/currency.ts), so with two
+    // different ones React discards the server's /cart and starts over,
+    // dropping anything typed or clicked in the meantime.
+    locale: Intl.DateTimeFormat().resolvedOptions().locale,
     baseURL: `http://127.0.0.1:${APP_PORT}`,
     trace: "on-first-retry",
   },
@@ -47,15 +52,19 @@ export default defineConfig({
       // with output: standalone" warning here (see README → Deploying); the
       // app serves normally either way.
       command: `npm run build && npx next start --port ${APP_PORT}`,
-      port: APP_PORT,
+      // A page rather than just the port: a server's very first render loads
+      // jsdom (via isomorphic-dompurify) and can take longer than a test's own
+      // assertion timeout.
+      url: `http://127.0.0.1:${APP_PORT}/`,
       reuseExistingServer: false,
-      timeout: 180_000,
+      // Room for a cold build on a slow or busy machine.
+      timeout: 300_000,
       env: TEBEX_ENV,
     },
     {
       // Starts after the build above: webServers start in order.
       command: `npx next start --port ${USERNAME_STORE_PORT}`,
-      port: USERNAME_STORE_PORT,
+      url: `http://127.0.0.1:${USERNAME_STORE_PORT}/`,
       reuseExistingServer: false,
       env: {
         ...TEBEX_ENV,

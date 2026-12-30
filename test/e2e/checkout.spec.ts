@@ -10,6 +10,11 @@ test.beforeEach(async ({ context }) => {
   await context.route(/tebex\.io/, (route) => route.abort("blockedbyclient"));
 });
 
+// By path, not a glob: "**/cart" also matches "/login?next=/cart".
+async function waitForPath(page: Page, path: string) {
+  await page.waitForURL((url) => url.pathname === path);
+}
+
 async function addToBasket(page: Page, id: number, origin = "") {
   await page.goto(`${origin}/package/${id}`);
   await page.getByRole("button", { name: "Add to basket" }).click();
@@ -59,7 +64,7 @@ test.describe("changing the username", () => {
     await page.getByRole("button", { name: "Add to basket" }).click();
     await page.getByLabel("Username").fill("Ntoch");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/package/200");
+    await waitForPath(page, "/package/200");
 
     await page.goto(`${USERNAME_STORE}/cart`);
     const main = page.getByRole("main");
@@ -69,7 +74,7 @@ test.describe("changing the username", () => {
     await main.getByRole("link", { name: "Change username" }).click();
     await page.getByLabel("Username").fill("Notch");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/cart");
+    await waitForPath(page, "/cart");
 
     await expect(main.getByText("Notch")).toBeVisible();
     await expect(main.getByText("Ntoch")).toHaveCount(0);
@@ -82,12 +87,12 @@ test.describe("changing the username", () => {
     context,
   }) => {
     await signIn(page, "Notch", "/package/200");
-    await page.waitForURL("**/package/200");
+    await waitForPath(page, "/package/200");
     await addToBasket(page, 200, USERNAME_STORE);
     const ident = await basketIdent(context);
 
     await signIn(page, "Notch", "/cart");
-    await page.waitForURL("**/cart");
+    await waitForPath(page, "/cart");
 
     expect(await basketIdent(context)).toBe(ident);
   });
@@ -96,7 +101,7 @@ test.describe("changing the username", () => {
     page,
   }) => {
     await signIn(page, "Ntoch", "/package/202");
-    await page.waitForURL("**/package/202");
+    await waitForPath(page, "/package/202");
     await page.getByLabel("color").fill("red");
     await page.getByRole("button", { name: "Add to basket" }).click();
     await expect(page.getByText("Added to your basket.")).toBeVisible();
@@ -105,6 +110,7 @@ test.describe("changing the username", () => {
 
     const notice = page.getByRole("region", { name: /Signed in as Notch/ });
     await expect(notice).toBeFocused();
+    await expect(page).toHaveTitle(/^Sign In/);
     await expect(notice).toMatchAriaSnapshot(`
       - region /Signed in as Notch/:
         - heading /Signed in as Notch/ [level=2]
@@ -116,7 +122,7 @@ test.describe("changing the username", () => {
         - link "Continue"
     `);
     await notice.getByRole("link", { name: "Name Color" }).click();
-    await page.waitForURL("**/package/202");
+    await waitForPath(page, "/package/202");
   });
 });
 
@@ -163,8 +169,8 @@ test.describe("changing a quantity", () => {
     await update.focus();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByText("Quantity updated.")).toBeVisible();
-    await expect(page.getByText("$15.00")).toBeVisible();
+    await expect(page.getByText("Quantity updated to 3.")).toBeVisible();
+    await expect(page.getByText(/15[.,]00/)).toBeVisible();
     await expect(field).toHaveValue("3");
     await expect(update).toBeFocused();
     await expect(page.getByRole("link", { name: "Cart 3" })).toBeVisible();
