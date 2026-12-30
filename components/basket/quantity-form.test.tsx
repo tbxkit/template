@@ -34,12 +34,29 @@ describe("QuantityForm", () => {
     fireEvent.change(input(), { target: { value: "5" } });
     fireEvent.click(button());
 
-    const message = await screen.findByText("Quantity updated.");
+    const message = await screen.findByText(/^Quantity updated to/);
     expect(message.closest("[aria-live]")).toHaveAttribute(
       "aria-live",
       "polite",
     );
     expect(updateQuantityAction).toHaveBeenCalledWith(100, 5);
+  });
+
+  it("submits what is in the field, even if it was typed before hydration", async () => {
+    updateQuantityAction.mockResolvedValueOnce({ success: true });
+    renderForm();
+
+    // No change event: React never heard about this edit.
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(input(), "7");
+    fireEvent.click(button());
+
+    expect(
+      await screen.findByText("Quantity updated to 7."),
+    ).toBeInTheDocument();
+    expect(updateQuantityAction).toHaveBeenCalledWith(100, 7);
   });
 
   it("alerts on failure and keeps what was typed", async () => {
@@ -75,7 +92,7 @@ describe("QuantityForm", () => {
     fireEvent.click(button());
     finish({ success: true });
 
-    await screen.findByText("Quantity updated.");
+    await screen.findByText(/^Quantity updated to/);
     expect(updateQuantityAction).toHaveBeenCalledTimes(1);
   });
 });

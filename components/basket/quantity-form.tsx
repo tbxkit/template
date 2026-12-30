@@ -17,11 +17,19 @@ export function QuantityForm({
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? String(quantity);
 
-  const [state, formAction, isPending] = useActionState(async () => {
-    const result = await updateQuantityAction(packageId, Number(value));
-    if (result.success) startTransition(() => setDraft(null));
-    return result;
-  }, null);
+  const [state, formAction, isPending] = useActionState(
+    async (_previous: unknown, formData: FormData) => {
+      // From the field itself, not `value`: something typed before this page
+      // was hydrated never reached `draft`.
+      const entered = String(formData.get("quantity") ?? "");
+      setDraft(entered);
+      const requested = Number(entered);
+      const result = await updateQuantityAction(packageId, requested);
+      if (result.success) startTransition(() => setDraft(null));
+      return { ...result, requested };
+    },
+    null,
+  );
 
   return (
     <form
@@ -33,6 +41,7 @@ export function QuantityForm({
       <div className="flex items-center gap-2">
         <input
           type="number"
+          name="quantity"
           min={1}
           step={1}
           required
@@ -57,7 +66,9 @@ export function QuantityForm({
         </button>
       </div>
       <p aria-live="polite" className="text-sm text-muted-foreground">
-        {state?.success && !isPending ? "Quantity updated." : null}
+        {state?.success && !isPending
+          ? `Quantity updated to ${state.requested}.`
+          : null}
       </p>
       {state && !state.success && !isPending ? (
         <p role="alert" className="text-sm text-muted-foreground">
