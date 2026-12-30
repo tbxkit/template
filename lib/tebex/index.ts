@@ -4,6 +4,7 @@ import {
   resolveTebexResponse,
   tebexClient,
 } from "./client";
+import { DEMO_BASKET_PREFIX, isDemoMode } from "./demo";
 import type { components } from "./generated/schema";
 import {
   mapAuthProviders,
@@ -90,6 +91,10 @@ export async function getPackage(id: number): Promise<Package | null> {
 // a live store (not just assumed) — unlike getCategory/getPackage's 422/400,
 // this one does follow the conventional not-found status.
 export async function getBasket(ident: string): Promise<Basket | null> {
+  // Left in the cookie from before a real store was connected. How Tebex
+  // answers an ident of a shape it never issued isn't known, so don't ask.
+  if (ident.startsWith(DEMO_BASKET_PREFIX) && !isDemoMode()) return null;
+
   const { GET } = tebexClient();
   const result = await resolveTebexResponse(
     GET("/baskets/{basketIdent}", {
