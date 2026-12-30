@@ -277,6 +277,29 @@ describe("CheckoutPanel — popup unavailable", () => {
   });
 });
 
+describe("CheckoutPanel — demo", () => {
+  it("explains what would happen, and never opens Tebex", async () => {
+    render(
+      // With a hosted checkout, which the demo doesn't have: even then.
+      <CheckoutPanel basket={buildBasket()} isDemo>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
+
+    expect(
+      screen.queryByRole("link", { name: "Checkout" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+
+    expect(
+      await screen.findByText(/In a real store, this opens/),
+    ).toBeInTheDocument();
+    expect(checkout.init).not.toHaveBeenCalled();
+    expect(checkout.launch).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+});
+
 describe("CheckoutPanel — popup events", () => {
   it("shows payment errors and stays on the basket", async () => {
     render(

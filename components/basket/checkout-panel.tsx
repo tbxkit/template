@@ -39,11 +39,14 @@ export function CheckoutPanel({
   basket,
   children,
   canChangeUsername = false,
+  isDemo = false,
 }: {
   basket: Basket;
   children: ReactNode;
   /** True on username stores, where the visitor chose the name themselves. */
   canChangeUsername?: boolean;
+  /** Replaces the way to payment with an explanation of it. */
+  isDemo?: boolean;
 }) {
   const router = useRouter();
   const [isOpening, setIsOpening] = useState(false);
@@ -166,7 +169,9 @@ export function CheckoutPanel({
             ) : null}
           </p>
         ) : null}
-        {basket.checkout_url ? (
+        {isDemo ? (
+          <DemoCheckout />
+        ) : basket.checkout_url ? (
           <a
             href={basket.checkout_url}
             onClick={handleCheckout}
@@ -204,5 +209,30 @@ export function CheckoutPanel({
         ) : null}
       </div>
     </div>
+  );
+}
+
+// Not exported: only ever stands in for the checkout control above.
+function DemoCheckout() {
+  const [isExplained, setIsExplained] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsExplained(true)}
+        className={CHECKOUT_CLASSNAME}
+      >
+        Checkout
+      </button>
+      <p
+        aria-live="polite"
+        className="max-w-md text-right text-sm text-muted-foreground"
+      >
+        {isExplained
+          ? "This is a demo, so checkout stops here. In a real store, this opens Tebex's secure checkout, where the buyer pays. Tebex then delivers the packages to the player."
+          : null}
+      </p>
+    </>
   );
 }

@@ -53,6 +53,26 @@ describe("OrderStatus", () => {
     expect(screen.getByTestId("confetti")).toBeInTheDocument();
   });
 
+  it.each([
+    false,
+    true,
+  ])("never speaks of a payment in the demo (complete: %s)", (complete) => {
+    render(
+      <OrderStatus
+        basket={buildBasket({ complete })}
+        currency="USD"
+        locale="en"
+        isDemo
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "No order was placed" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thank you/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("confetti")).not.toBeInTheDocument();
+  });
+
   it("says so when the payment isn't confirmed, and offers another check", () => {
     render(<OrderStatus basket={buildBasket()} currency="USD" locale="en" />);
 

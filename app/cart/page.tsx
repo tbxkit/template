@@ -3,6 +3,7 @@ import { BasketEmpty } from "@/components/basket/basket-empty";
 import { BasketSummary } from "@/components/basket/basket-summary";
 import { CheckoutPanel } from "@/components/basket/checkout-panel";
 import { getPackage, getWebstore } from "@/lib/tebex";
+import { isDemoMode } from "@/lib/tebex/demo";
 import { canChangeQuantity } from "@/lib/tebex/quantity";
 import { getCurrentBasket } from "@/lib/tebex/session";
 import type { Basket } from "@/lib/tebex/types";
@@ -50,6 +51,7 @@ export default async function CartPage() {
           <CheckoutPanel
             basket={basket}
             canChangeUsername={webstore.supports_usernames}
+            isDemo={isDemoMode()}
           >
             <BasketSummary
               basket={basket}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { OrderStatus } from "@/components/basket/order-status";
 import { logger, redactBasketIdent } from "@/lib/logger";
 import { getWebstore } from "@/lib/tebex";
+import { isDemoMode } from "@/lib/tebex/demo";
 import { getSessionBasket } from "@/lib/tebex/session";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default async function CheckoutCompletePage() {
         basket={basket}
         currency={webstore.currency}
         locale={webstore.locale}
+        isDemo={isDemoMode()}
       />
     </div>
   );

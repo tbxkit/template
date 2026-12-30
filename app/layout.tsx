@@ -1,12 +1,14 @@
 import DOMPurify from "isomorphic-dompurify";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { DemoBanner } from "@/components/demo-banner";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { StoreDisabledBanner } from "@/components/store-disabled-banner";
 import { ToastProvider } from "@/components/toast-provider";
 import { SITE_URL } from "@/lib/site";
 import { getCategories, getWebstore } from "@/lib/tebex";
+import { isDemoMode } from "@/lib/tebex/demo";
 import { getCurrentBasket, getCurrentUsername } from "@/lib/tebex/session";
 import "./globals.css";
 
@@ -42,6 +44,9 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${webstore.name}`,
     },
     description,
+    // Sample data has no business in search results. Pages with a `robots` of
+    // their own are all noindex as well.
+    robots: isDemoMode() ? { index: false } : undefined,
     icons: webstore.logo ? { icon: webstore.logo } : undefined,
     openGraph: {
       type: "website",
@@ -85,6 +90,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        {isDemoMode() ? <DemoBanner /> : null}
         {webstore.disabled ? <StoreDisabledBanner /> : null}
         <Header
           webstore={webstore}

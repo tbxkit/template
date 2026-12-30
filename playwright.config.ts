@@ -14,6 +14,8 @@ const APP_PORT = 3100;
 // The same build again, as a store where players sign in with a username. A
 // separate server because the store is chosen by TEBEX_PUBLIC_TOKEN.
 const USERNAME_STORE_PORT = 3101;
+// And once more in demo mode, which uses neither a token nor the fixture.
+const DEMO_PORT = 3102;
 const FIXTURE_PORT = 4599;
 const TEBEX_ENV = {
   TEBEX_API_BASE: `http://127.0.0.1:${FIXTURE_PORT}/api`,
@@ -65,6 +67,19 @@ export default defineConfig({
         ...TEBEX_ENV,
         TEBEX_PUBLIC_TOKEN: "e2e-username-token",
         SITE_URL: `http://127.0.0.1:${USERNAME_STORE_PORT}`,
+      },
+    },
+    {
+      command: `npx next start --port ${DEMO_PORT}`,
+      url: `http://127.0.0.1:${DEMO_PORT}/`,
+      reuseExistingServer: false,
+      // Empty, not left out: Next.js doesn't let .env.local override a variable
+      // that is set, so a developer's own token can't end up in here.
+      env: {
+        DEMO_MODE: "1",
+        TEBEX_PUBLIC_TOKEN: "",
+        TEBEX_API_BASE: "",
+        SITE_URL: `http://127.0.0.1:${DEMO_PORT}`,
       },
     },
   ],
