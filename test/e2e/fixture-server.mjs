@@ -6,10 +6,16 @@
 //   - account-scoped reads return `{ data: ... }`
 //   - the basket-package mutations return the Basket object directly
 // Field shapes only need to satisfy lib/tebex/mapper.ts.
+//
+// The account token picks the store: USERNAME_STORE_TOKEN is one where players
+// sign in with a username, any other token is one where they don't.
+//
+// `POST /test/baskets/<ident>/complete` isn't Tebex's: it's how a test pays.
 
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.FIXTURE_PORT ?? 4599);
+const USERNAME_STORE_TOKEN = "e2e-username-token";
 
 const CATEGORY_RANKS = 1;
 const CATEGORY_KEYS = 2;
@@ -50,7 +56,22 @@ const PACKAGES = {
     total_price: 5,
     category: { id: CATEGORY_KEYS, name: "Keys" },
   }),
+  201: pkg({
+    id: 201,
+    name: "Season Pass",
+    category: { id: CATEGORY_KEYS, name: "Keys" },
+    disable_quantity: true,
+  }),
+  202: pkg({
+    id: 202,
+    name: "Name Color",
+    category: { id: CATEGORY_KEYS, name: "Keys" },
+    variables: [{ identifier: "color", type: "text", options: [] }],
+  }),
 };
+
+// The most of one package a basket accepts, to have something to refuse.
+const MAX_QUANTITY = 20;
 
 const CATEGORIES = {
   [CATEGORY_RANKS]: {
@@ -67,7 +88,7 @@ const CATEGORIES = {
     description: "<p>Crate keys.</p>",
     image_url: null,
     display_type: "list",
-    packages: [PACKAGES[200]],
+    packages: [PACKAGES[200], PACKAGES[201], PACKAGES[202]],
   },
 };
 
@@ -87,7 +108,7 @@ const WEBSTORE = {
 /** ident -> basket object (mapBasket shape). */
 const baskets = new Map();
 
-function makeBasket(ident, username) {
+function makeBasket(ident, body, needsUsername) {
   return {
     id: Math.floor(Math.random() * 1e6),
     ident,
@@ -99,7 +120,11 @@ function makeBasket(ident, username) {
     base_price: 0,
     total_price: 0,
     currency: "USD",
-    username: username ?? null,
+    username: body.username ?? null,
+    complete_url: body.complete_url ?? null,
+    cancel_url: body.cancel_url ?? null,
+    links: { checkout: `https://pay.tebex.io/${ident}` },
+    needsUsername,
   };
 }
 
@@ -145,12 +170,15 @@ const server = createServer(async (req, res) => {
   // --- account-scoped endpoints: /api/accounts/<token>/... ----------------
   // Everything except the basket-package mutations is scoped under the token
   // (see lib/tebex/client.ts).
-  const account = path.match(/^\/api\/accounts\/[^/]+(\/.*)?$/);
+  const account = path.match(/^\/api\/accounts\/([^/]+)(\/.*)?$/);
   if (account) {
-    const rest = account[1] ?? "/";
+    const usernameStore = account[1] === USERNAME_STORE_TOKEN;
+    const rest = account[2] ?? "/";
 
     if (method === "GET" && rest === "/") {
-      return send(res, 200, { data: WEBSTORE });
+      return send(res, 200, {
+        data: { ...WEBSTORE, supports_usernames: usernameStore },
+      });
     }
     if (method === "GET" && rest === "/categories") {
       return send(res, 200, { data: Object.values(CATEGORIES) });
@@ -170,7 +198,7 @@ const server = createServer(async (req, res) => {
     if (method === "POST" && rest === "/baskets") {
       const body = await readJson(req);
       const ident = `fixture-${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
-      const basket = makeBasket(ident, body.username);
+      const basket = makeBasket(ident, body, usernameStore);
       baskets.set(ident, basket);
       return send(res, 200, { data: basket });
     }
@@ -189,6 +217,14 @@ const server = createServer(async (req, res) => {
   if (method === "POST" && addMatch) {
     const basket = baskets.get(decodeURIComponent(addMatch[1]));
     if (!basket) return send(res, 404, {});
+    if (basket.complete) {
+      return send(res, 422, { detail: "This basket is already complete." });
+    }
+    if (basket.needsUsername && !basket.username) {
+      return send(res, 422, {
+        detail: "User must login before adding packages to basket",
+      });
+    }
     const body = await readJson(req);
     const source = PACKAGES[Number(body.package_id)];
     if (!source) return send(res, 422, { detail: "Invalid product provided." });
@@ -213,6 +249,38 @@ const server = createServer(async (req, res) => {
       (p) => p.id !== Number(body.package_id),
     );
     recalc(basket);
+    return send(res, 200, basket);
+  }
+
+  // --- update quantity: no response body, as the OpenAPI spec declares ---
+  const quantityMatch = path.match(
+    /^\/api\/baskets\/([^/]+)\/packages\/(\d+)$/,
+  );
+  if (method === "PUT" && quantityMatch) {
+    const basket = baskets.get(decodeURIComponent(quantityMatch[1]));
+    const line = basket?.packages.find(
+      (p) => p.id === Number(quantityMatch[2]),
+    );
+    if (!line) return send(res, 404, {});
+    const { quantity } = await readJson(req);
+    if (quantity > MAX_QUANTITY) {
+      return send(res, 422, {
+        detail: `You can buy at most ${MAX_QUANTITY} of this package.`,
+      });
+    }
+    line.in_basket.quantity = quantity;
+    recalc(basket);
+    res.writeHead(200);
+    return res.end();
+  }
+
+  // --- test control ---------------------------------------------------
+  const completeMatch = path.match(/^\/test\/baskets\/([^/]+)\/complete$/);
+  if (method === "POST" && completeMatch) {
+    const basket = baskets.get(decodeURIComponent(completeMatch[1]));
+    if (!basket) return send(res, 404, {});
+    basket.complete = true;
+    basket.links = { payment: "https://pay.tebex.io/payments/fixture" };
     return send(res, 200, basket);
   }
 
