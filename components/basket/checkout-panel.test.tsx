@@ -60,7 +60,15 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     ident: "basket-ident",
     complete: false,
     packages: [
-      { id: 100, name: "VIP Rank", image: null, quantity: 1, price: 10 },
+      {
+        id: 100,
+        name: "VIP Rank",
+        image: null,
+        quantity: 1,
+        price: 10,
+        is_gift: false,
+        gift_username: null,
+      },
     ],
     coupons: [],
     giftcards: [],
@@ -69,6 +77,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 10,
     currency: "USD",
     username: null,
+    checkout_url: null,
     ...overrides,
   };
 }

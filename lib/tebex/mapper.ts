@@ -228,7 +228,17 @@ function mapBasketPackage(raw: unknown): BasketPackage {
     image: toNullableString(source.image),
     quantity: toFiniteNumber(inBasket.quantity, 0),
     price: toFiniteNumber(inBasket.price, 0),
+    // Tracked separately from the name so a gift with an id but no name is
+    // never mistaken for something the buyer keeps.
+    is_gift: Boolean(inBasket.gift_username || inBasket.gift_username_id),
+    gift_username: toNullableString(inBasket.gift_username),
   };
+}
+
+// This ends up in an `href`, so anything that isn't an https URL is dropped.
+function toHttpsUrl(value: unknown): string | null {
+  const url = toNullableString(value);
+  return url?.startsWith("https://") ? url : null;
 }
 
 function mapCoupon(raw: unknown): Coupon {
@@ -246,6 +256,7 @@ export function mapBasket(raw: unknown): Basket {
   const packages = Array.isArray(source.packages) ? source.packages : [];
   const coupons = Array.isArray(source.coupons) ? source.coupons : [];
   const giftcards = Array.isArray(source.giftcards) ? source.giftcards : [];
+  const links = isRecord(source.links) ? source.links : {};
 
   return {
     id: toFiniteNumber(source.id, 0),
@@ -259,6 +270,7 @@ export function mapBasket(raw: unknown): Basket {
     total_price: toFiniteNumber(source.total_price, 0),
     currency: toRequiredString(source.currency, "USD"),
     username: toNullableString(source.username),
+    checkout_url: toHttpsUrl(links.checkout),
   };
 }
 

@@ -15,6 +15,8 @@ function buildItem(overrides: Partial<BasketPackage> = {}): BasketPackage {
     image: null,
     quantity: 1,
     price: 10,
+    is_gift: false,
+    gift_username: null,
     ...overrides,
   };
 }
@@ -32,6 +34,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 10,
     currency: "USD",
     username: null,
+    checkout_url: null,
     ...overrides,
   };
 }

@@ -131,6 +131,10 @@ export interface BasketPackage extends BaseItem {
   image: string | null;
   quantity: number;
   price: number;
+  /** True if this line is a gift, even when Tebex doesn't say for whom. */
+  is_gift: boolean;
+  /** The player this line is gifted to; null for an ordinary line. */
+  gift_username: string | null;
 }
 
 export interface Coupon {
@@ -166,6 +170,11 @@ export interface Basket {
    * There's no endpoint to attach/change this on a basket after creation.
    */
   username: string | null;
+  /**
+   * Tebex's hosted checkout page for this basket (`links.checkout`). Per the
+   * schema it's absent once the basket has been paid for, hence nullable.
+   */
+  checkout_url: string | null;
 }
 
 /**

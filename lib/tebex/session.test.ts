@@ -21,6 +21,7 @@ import {
   getCurrentBasket,
   getCurrentUsername,
   getEffectiveUsername,
+  getSessionBasket,
   setCurrentUsername,
 } from "./session";
 
@@ -62,6 +63,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 0,
     currency: "USD",
     username: null,
+    checkout_url: null,
     ...overrides,
   };
 }
@@ -85,6 +87,21 @@ describe("getCurrentBasket", () => {
 
     expect(await getCurrentBasket()).toBe(basket);
     expect(getBasket).toHaveBeenCalledWith("id-1");
+  });
+
+  it("hides a basket that has already been paid for", async () => {
+    cookies.mockResolvedValue(fakeCookieStore({ [BASKET_COOKIE]: "paid" }));
+    getBasket.mockResolvedValue(buildBasket({ complete: true }));
+
+    expect(await getCurrentBasket()).toBeNull();
+  });
+
+  it("leaves a paid basket readable through getSessionBasket", async () => {
+    cookies.mockResolvedValue(fakeCookieStore({ [BASKET_COOKIE]: "paid" }));
+    const paid = buildBasket({ complete: true });
+    getBasket.mockResolvedValue(paid);
+
+    expect(await getSessionBasket()).toBe(paid);
   });
 
   it("passes through a null from an expired ident", async () => {
@@ -128,6 +145,20 @@ describe("ensureBasket", () => {
     );
   });
 
+  it("starts a new basket when the current one is already paid for", async () => {
+    const store = fakeCookieStore({
+      [BASKET_COOKIE]: "paid",
+      [USERNAME_COOKIE]: "Notch",
+    });
+    cookies.mockResolvedValue(store);
+    getBasket.mockResolvedValue(buildBasket({ ident: "paid", complete: true }));
+    createBasket.mockResolvedValue(buildBasket({ ident: "new-id" }));
+
+    expect((await ensureBasket()).ident).toBe("new-id");
+    expect(createBasket).toHaveBeenCalledWith("Notch");
+    expect(store.get(BASKET_COOKIE)?.value).toBe("new-id");
+  });
+
   it("attaches a stored username to the basket it creates", async () => {
     cookies.mockResolvedValue(fakeCookieStore({ [USERNAME_COOKIE]: "Notch" }));
     createBasket.mockResolvedValue(buildBasket({ username: "Notch" }));
@@ -168,6 +199,20 @@ describe("getEffectiveUsername", () => {
       }),
     );
     getBasket.mockResolvedValue(buildBasket({ username: null }));
+
+    expect(await getEffectiveUsername()).toBe("cookie-name");
+  });
+
+  it("ignores the identity on a paid basket", async () => {
+    cookies.mockResolvedValue(
+      fakeCookieStore({
+        [BASKET_COOKIE]: "paid",
+        [USERNAME_COOKIE]: "cookie-name",
+      }),
+    );
+    getBasket.mockResolvedValue(
+      buildBasket({ username: "basket-name", complete: true }),
+    );
 
     expect(await getEffectiveUsername()).toBe("cookie-name");
   });
