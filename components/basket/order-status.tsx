@@ -13,10 +13,31 @@ const LINK_CLASSNAME =
 export function OrderStatus({
   basket,
   currency,
+  locale,
+  isDemo = false,
 }: {
   basket: Basket | null;
   currency: string;
+  locale: string;
+  isDemo?: boolean;
 }) {
+  if (isDemo) {
+    return (
+      <>
+        <h1 className="text-3xl font-semibold text-foreground">
+          No order was placed
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This is a demo. In a real store, buyers return to this page after
+          paying, and see their order once Tebex confirms the payment.
+        </p>
+        <Link href="/" className={`${LINK_CLASSNAME} mt-6`}>
+          Back to store
+        </Link>
+      </>
+    );
+  }
+
   if (basket?.complete) {
     return (
       <>
@@ -47,7 +68,7 @@ export function OrderStatus({
           ))}
           <li className="flex justify-between px-4 py-3 font-medium">
             <span>Total</span>
-            <span>{formatCurrency(basket.total_price, currency)}</span>
+            <span>{formatCurrency(basket.total_price, currency, locale)}</span>
           </li>
         </ul>
         <Link href="/" className={`${LINK_CLASSNAME} mt-6`}>

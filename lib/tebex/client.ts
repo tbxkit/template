@@ -1,4 +1,5 @@
 import createClient from "openapi-fetch";
+import { demoFetch, isDemoMode } from "./demo";
 import type { paths } from "./generated/schema";
 
 // The live Tebex Headless API. Overridable via TEBEX_API_BASE only so the
@@ -8,11 +9,17 @@ const API_BASE =
   process.env.TEBEX_API_BASE?.replace(/\/$/, "") ??
   "https://headless.tebex.io/api";
 
+// Demo requests are answered by `demoFetch` and never leave the process. The
+// host is one that can't exist, in case one ever did.
+const DEMO_API_BASE = "http://demo.invalid/api";
+
 function accountBaseUrl(): string {
-  const token = process.env.TEBEX_PUBLIC_TOKEN;
+  const token = process.env.TEBEX_PUBLIC_TOKEN?.trim();
 
   if (!token) {
-    throw new Error("TEBEX_PUBLIC_TOKEN is not set");
+    throw new Error(
+      "TEBEX_PUBLIC_TOKEN is not set. Set it to your store's public token, or set DEMO_MODE=1 to run with sample data.",
+    );
   }
 
   return `${API_BASE}/accounts/${token}`;
@@ -24,6 +31,13 @@ function accountBaseUrl(): string {
  * and it keeps the "token missing" check at call-time rather than import-time.
  */
 export function tebexClient() {
+  if (isDemoMode()) {
+    return createClient<paths>({
+      baseUrl: `${DEMO_API_BASE}/accounts/demo`,
+      headers: { "Content-Type": "application/json" },
+      fetch: demoFetch,
+    });
+  }
   return createClient<paths>({
     baseUrl: accountBaseUrl(),
     headers: { "Content-Type": "application/json" },
@@ -78,10 +92,13 @@ export async function basketPackageRequest<T>(
   path: string,
   init: RequestInit,
 ): Promise<TebexResult<T>> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const options = {
     ...init,
     headers: { "Content-Type": "application/json", ...init.headers },
-  });
+  };
+  const response = isDemoMode()
+    ? await demoFetch(new Request(`${DEMO_API_BASE}${path}`, options))
+    : await fetch(`${API_BASE}${path}`, options);
 
   if (response.ok) {
     // The update-quantity endpoint declares no response body at all.

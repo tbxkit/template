@@ -37,7 +37,7 @@ function buildPackage(overrides: Partial<Package> = {}): Package {
 
 describe("PackageCard — link", () => {
   it("links to the package's detail page", () => {
-    render(<PackageCard pkg={buildPackage()} currency="USD" />);
+    render(<PackageCard pkg={buildPackage()} currency="USD" locale="en" />);
 
     expect(screen.getByRole("link", { name: /VIP Rank/ })).toHaveAttribute(
       "href",
@@ -49,7 +49,11 @@ describe("PackageCard — link", () => {
 describe("PackageCard — quick add", () => {
   it("shows a quick-add button for a package with no variables", () => {
     render(
-      <PackageCard pkg={buildPackage({ variables: [] })} currency="USD" />,
+      <PackageCard
+        pkg={buildPackage({ variables: [] })}
+        currency="USD"
+        locale="en"
+      />,
     );
 
     expect(
@@ -64,6 +68,7 @@ describe("PackageCard — quick add", () => {
           variables: [{ identifier: "colour", type: "dropdown", options: [] }],
         })}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -73,7 +78,7 @@ describe("PackageCard — quick add", () => {
   });
 
   it("is not nested inside the detail-page link", () => {
-    render(<PackageCard pkg={buildPackage()} currency="USD" />);
+    render(<PackageCard pkg={buildPackage()} currency="USD" locale="en" />);
 
     const button = screen.getByRole("button", { name: "Add to basket" });
     expect(button.closest("a")).toBeNull();

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import type { Basket } from "@/lib/tebex/types";
-import { BasketSummary } from "./basket-summary";
 import { PromoCodes } from "./promo-codes";
 
 // Same as Tebex.js's own limit for its launch callback.
@@ -19,10 +18,12 @@ const CHECKOUT_CLASSNAME =
 let removeListeners = () => {};
 
 /**
- * Wraps the basket summary with the way to payment: the Tebex.js popup, on
+ * Wraps the basket summary (`children`) with the way to payment: the Tebex.js popup, on
  * top of a plain link to Tebex's hosted checkout for the same basket. A
  * Client Component because launching and reacting to the popup is unavoidably
- * interactive — `BasketSummary` stays presentational and is rendered from here.
+ * interactive. `BasketSummary` is passed in rather than rendered from here, so
+ * it stays a Server Component: its prices are formatted once, on the server,
+ * and can't come out differently in the browser.
  *
  * The link is the reliable half. It works before or without JavaScript, and
  * takes over if the popup's code can't be loaded, launching it fails, or its
@@ -36,16 +37,16 @@ let removeListeners = () => {};
  */
 export function CheckoutPanel({
   basket,
-  currency,
-  editableQuantityIds = [],
+  children,
   canChangeUsername = false,
+  isDemo = false,
 }: {
   basket: Basket;
-  currency: string;
-  /** Packages whose quantity may be edited — see lib/tebex/quantity.ts. */
-  editableQuantityIds?: number[];
+  children: ReactNode;
   /** True on username stores, where the visitor chose the name themselves. */
   canChangeUsername?: boolean;
+  /** Replaces the way to payment with an explanation of it. */
+  isDemo?: boolean;
 }) {
   const router = useRouter();
   const [isOpening, setIsOpening] = useState(false);
@@ -146,11 +147,7 @@ export function CheckoutPanel({
 
   return (
     <div>
-      <BasketSummary
-        basket={basket}
-        currency={currency}
-        editableQuantityIds={editableQuantityIds}
-      />
+      {children}
       <PromoCodes basket={basket} />
       <div className="mt-6 flex flex-col items-end gap-2">
         {basket.username ? (
@@ -172,7 +169,9 @@ export function CheckoutPanel({
             ) : null}
           </p>
         ) : null}
-        {basket.checkout_url ? (
+        {isDemo ? (
+          <DemoCheckout />
+        ) : basket.checkout_url ? (
           <a
             href={basket.checkout_url}
             onClick={handleCheckout}
@@ -210,5 +209,30 @@ export function CheckoutPanel({
         ) : null}
       </div>
     </div>
+  );
+}
+
+// Not exported: only ever stands in for the checkout control above.
+function DemoCheckout() {
+  const [isExplained, setIsExplained] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsExplained(true)}
+        className={CHECKOUT_CLASSNAME}
+      >
+        Checkout
+      </button>
+      <p
+        aria-live="polite"
+        className="max-w-md text-right text-sm text-muted-foreground"
+      >
+        {isExplained
+          ? "This is a demo, so checkout stops here. In a real store, this opens Tebex's secure checkout, where the buyer pays. Tebex then delivers the packages to the player."
+          : null}
+      </p>
+    </>
   );
 }

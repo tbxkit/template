@@ -304,11 +304,28 @@ describe("mapWebstore", () => {
       logo: "https://example.com/logo.png",
       currency: "EUR",
       lang: "en",
+      locale: "en",
       disabled: false,
       platform_type: "Minecraft: Java Edition",
       supports_usernames: true,
       supports_gifting: true,
     });
+  });
+
+  it.each([
+    ["nl", "nl"],
+    ["pt-BR", "pt-BR"],
+    ["en_GB", "en-GB"],
+    ["", "en"],
+    [undefined, "en"],
+    [42, "en"],
+    ["not a language", "en"],
+    // Well-formed, but no such language: Intl would use the machine's own.
+    ["xx", "en"],
+  ])("derives a usable locale from lang %j", (lang, locale) => {
+    const result = mapWebstore({ ...buildRawWebstore(), lang });
+
+    expect(result.locale).toBe(locale);
   });
 
   it("maps a disabled store's flag through as true", () => {
@@ -327,6 +344,7 @@ describe("mapWebstore", () => {
       logo: null,
       currency: "USD",
       lang: "en",
+      locale: "en",
       disabled: false,
       platform_type: "",
       supports_usernames: false,

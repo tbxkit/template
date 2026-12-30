@@ -2,34 +2,50 @@
 
 A customizable storefront theme for [Tebex](https://tebex.io) stores, built on Next.js 16 (App Router) and Tailwind v4. It renders your store's categories and packages from the [Tebex Headless API](https://docs.tebex.io/developers/headless-api/overview) — browse, search, add to basket, apply coupons/gift cards/creator codes, check out, sign in, and gift a package to another player. It's meant to be forked and reskinned per store, not used as a multi-tenant product.
 
-The current release covers browsing (categories, packages, package detail, search), a basket (add/remove items, change quantities, package variables, gifting, `/cart`), coupons/gift cards/creator codes, checkout via the Tebex.js popup or Tebex's hosted page, an order status page, authentication (username-based or external-provider redirect, depending on how your store is configured), and an account page. Purchase history isn't included — the public-token Headless API this app uses doesn't expose it; it requires Tebex's separate Plugin API and a private secret key, which this app deliberately doesn't hold. Multi-currency/locale switching also isn't included — the Headless API has no per-request mechanism for either.
+The current release covers browsing (categories, packages, package detail, search), a basket (add/remove items, change quantities, package variables, gifting, `/cart`), coupons/gift cards/creator codes, checkout via the Tebex.js popup or Tebex's hosted page, an order status page, authentication (username-based or external-provider redirect, depending on how your store is configured), and an account page. Purchase history isn't included — the public-token Headless API this app uses doesn't expose it; it requires Tebex's separate Plugin API and a private secret key, which this app deliberately doesn't hold. Prices and dates are written in the language your store is set to in Tebex. Switching currency or language per visitor isn't included — the Headless API has no per-request mechanism for either.
 
 ## Getting started
 
-Install dependencies and copy the environment template:
+To look around first, no Tebex account is needed:
 
 ```bash
 npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Without a token you get a sample store with invented packages, marked as a demo on every page (see [Demo mode](#demo-mode)).
+
+To show your own store, copy the environment template:
+
+```bash
 cp .env.example .env.local
 ```
 
 Set `TEBEX_PUBLIC_TOKEN` in `.env.local` to your store's public token, found at [creator.tebex.io/developers/api-keys](https://creator.tebex.io/developers/api-keys). This is the same public, storefront-scoped token Tebex's own Headless API is built around — safe to use server-side, and distinct from the private secret key used by Tebex's separate Plugin API (which this app doesn't use or hold). It covers everything this storefront does: reading catalog data, and creating/mutating a visitor's own basket (add/remove items, coupons, checkout).
 
-Then run the dev server:
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). Every route fetches live data from your Tebex account, so `TEBEX_PUBLIC_TOKEN` must be set for the app to render at all — there's no mock/offline mode.
+Then restart `npm run dev`. Every route now fetches live data from your Tebex account, and the demo notice is gone.
 
 Keep your real token in `.env.local` (git-ignored via `.env*`). Don't put it in a committed `.env`, and don't paste it into a shared checkout — while it's a *public*, storefront-scoped token, it still identifies your store's account.
+
+### Demo mode
+
+The demo has categories, packages, sale prices and a working basket. It never contacts Tebex: checkout stops with an explanation of what a real store would do, and coupons and other codes are refused.
+
+| `TEBEX_PUBLIC_TOKEN` | `DEMO_MODE` | `npm run dev` | Production build |
+|---|---|---|---|
+| set | not set | your store | your store |
+| not set | not set | demo | **fails**, naming the missing token |
+| not set | `1` or `true` | demo | demo |
+| not set | anything else, such as `0` | fails | fails |
+| set | `1` or `true` | fails: remove one | fails: remove one |
+
+So a live store that loses its token shows an error, never sample data. To host a demo on purpose, set `DEMO_MODE=1` both when building and when running. Demo baskets are kept in the server's memory: they're gone after a restart, and on a host that runs several instances (serverless, for example) a basket can seem to disappear. The Docker image isn't set up to be built as a demo.
 
 ## Make this yours
 
 This template ships a deliberately generic store. To turn a fresh fork into your storefront:
 
-1. **Set `TEBEX_PUBLIC_TOKEN`** in `.env.local` (above) — nothing renders without it.
+1. **Set `TEBEX_PUBLIC_TOKEN`** in `.env.local` (above) — without it you only get the [demo](#demo-mode), and a production build fails.
 2. **Set `SITE_URL`** to your deployed URL (no trailing slash). It's baked into `sitemap.xml`, `robots.txt`, and canonical/Open Graph metadata, and it's where Tebex sends buyers back to after checkout. Defaults to `http://localhost:3000`.
 3. **Set `DISCORD_URL`** (optional) — shown in the footer when present.
 4. **Reskin the theme**: copy `themes/default.css`, edit the CSS variables, and repoint the `@import` in `app/globals.css` (see [Theming](#theming)). No component changes needed.
@@ -67,7 +83,7 @@ Unit tests live next to the code they test: `lib/tebex/mapper.test.ts` beside `m
 
 ### End-to-end
 
-`npm run test:e2e` runs [Playwright](https://playwright.dev) against a production build of the app, with every Tebex call pointed at a local fixture server (`test/e2e/fixture-server.mjs`) via `TEBEX_API_BASE`. It covers the async Server Component route layer that Vitest can't render, and is where ARIA roles / live regions / focus behaviour get verified in a real browser (see [`AGENTS.md`](AGENTS.md) → Testing Requirements). No Tebex token or network access is needed — the fixture replaces the live API entirely.
+`npm run test:e2e` runs [Playwright](https://playwright.dev) against a production build of the app, with every Tebex call pointed at a local fixture server (`test/e2e/fixture-server.mjs`) via `TEBEX_API_BASE`. That server and demo mode share one sample store, `lib/tebex/sample-store.mjs`. It covers the async Server Component route layer that Vitest can't render, and is where ARIA roles / live regions / focus behaviour get verified in a real browser (see [`AGENTS.md`](AGENTS.md) → Testing Requirements). No Tebex token or network access is needed — the fixture replaces the live API entirely.
 
 ```bash
 npx playwright install chromium   # one-time, downloads the browser

@@ -64,6 +64,7 @@ export default async function PackagePage({
       <PackageDetail
         pkg={pkg}
         currency={webstore.currency}
+        locale={webstore.locale}
         supportsGifting={webstore.supports_gifting}
       />
     </div>

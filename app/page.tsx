@@ -21,6 +21,7 @@ export default async function HomePage() {
         <CategoryShowcase
           categories={categories}
           currency={webstore.currency}
+          locale={webstore.locale}
         />
         <ClosingCta />
       </div>

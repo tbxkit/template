@@ -12,16 +12,22 @@ import type { Category } from "@/lib/tebex/types";
 export function CategoryShowcase({
   categories,
   currency,
+  locale,
 }: {
   categories: Category[];
   currency: string;
+  locale: string;
 }) {
   return (
     <div className="flex flex-col gap-6">
       <h2 className="text-balance text-2xl font-semibold tracking-tight text-foreground">
         Shop our packages
       </h2>
-      <CategoryGrid categories={categories} currency={currency} />
+      <CategoryGrid
+        categories={categories}
+        currency={currency}
+        locale={locale}
+      />
     </div>
   );
 }

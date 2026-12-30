@@ -38,7 +38,11 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
 describe("OrderStatus", () => {
   it("thanks the buyer only when Tebex reports the basket as paid", () => {
     render(
-      <OrderStatus basket={buildBasket({ complete: true })} currency="USD" />,
+      <OrderStatus
+        basket={buildBasket({ complete: true })}
+        currency="USD"
+        locale="en"
+      />,
     );
 
     expect(
@@ -49,8 +53,28 @@ describe("OrderStatus", () => {
     expect(screen.getByTestId("confetti")).toBeInTheDocument();
   });
 
+  it.each([
+    false,
+    true,
+  ])("never speaks of a payment in the demo (complete: %s)", (complete) => {
+    render(
+      <OrderStatus
+        basket={buildBasket({ complete })}
+        currency="USD"
+        locale="en"
+        isDemo
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "No order was placed" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thank you/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("confetti")).not.toBeInTheDocument();
+  });
+
   it("says so when the payment isn't confirmed, and offers another check", () => {
-    render(<OrderStatus basket={buildBasket()} currency="USD" />);
+    render(<OrderStatus basket={buildBasket()} currency="USD" locale="en" />);
 
     expect(
       screen.getByRole("heading", { name: "Payment not confirmed yet" }),
@@ -70,7 +94,7 @@ describe("OrderStatus", () => {
     ["there's no basket", null],
     ["the basket is empty", buildBasket({ packages: [] })],
   ])("claims nothing about a payment when %s", (_, basket) => {
-    render(<OrderStatus basket={basket} currency="USD" />);
+    render(<OrderStatus basket={basket} currency="USD" locale="en" />);
 
     expect(
       screen.getByRole("heading", { name: "No order to show" }),

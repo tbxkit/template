@@ -30,6 +30,11 @@ export interface Webstore {
   logo: string | null;
   currency: string;
   lang: string;
+  /**
+   * `lang` as a locale `Intl` can format with, or "en" if Tebex reports
+   * something unusable. Use this for prices and dates, `lang` for `<html>`.
+   */
+  locale: string;
   /** True if the store is currently disabled for purchases in the Tebex dashboard. */
   disabled: boolean;
   /** e.g. "Minecraft: Java Edition" */

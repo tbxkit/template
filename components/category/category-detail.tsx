@@ -5,9 +5,11 @@ import type { Category } from "@/lib/tebex/types";
 export function CategoryDetail({
   category,
   currency,
+  locale,
 }: {
   category: Category;
   currency: string;
+  locale: string;
 }) {
   const isList = category.display_type === "list";
 
@@ -33,6 +35,7 @@ export function CategoryDetail({
               key={pkg.id}
               pkg={pkg}
               currency={currency}
+              locale={locale}
               layout={isList ? "list" : "grid"}
             />
           ))}
