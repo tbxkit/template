@@ -170,7 +170,7 @@ test.describe("changing a quantity", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.getByText("Quantity updated to 3.")).toBeVisible();
-    await expect(page.getByText(/15[.,]00/)).toBeVisible();
+    await expect(page.getByText("$15.00")).toBeVisible();
     await expect(field).toHaveValue("3");
     await expect(update).toBeFocused();
     await expect(page.getByRole("link", { name: "Cart 3" })).toBeVisible();

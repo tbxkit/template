@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BasketEmpty } from "@/components/basket/basket-empty";
+import { BasketSummary } from "@/components/basket/basket-summary";
 import { CheckoutPanel } from "@/components/basket/checkout-panel";
 import { getPackage, getWebstore } from "@/lib/tebex";
 import { canChangeQuantity } from "@/lib/tebex/quantity";
@@ -48,10 +49,15 @@ export default async function CartPage() {
         ) : (
           <CheckoutPanel
             basket={basket}
-            currency={webstore.currency}
-            editableQuantityIds={editableQuantityIds}
             canChangeUsername={webstore.supports_usernames}
-          />
+          >
+            <BasketSummary
+              basket={basket}
+              currency={webstore.currency}
+              locale={webstore.locale}
+              editableQuantityIds={editableQuantityIds}
+            />
+          </CheckoutPanel>
         )}
       </div>
     </div>

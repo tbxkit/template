@@ -37,7 +37,9 @@ function buildCategory(overrides: Partial<Category> = {}): Category {
 
 describe("CategoryDetail — empty state", () => {
   it("shows a dedicated empty message when the category has no packages", () => {
-    render(<CategoryDetail category={buildCategory()} currency="USD" />);
+    render(
+      <CategoryDetail category={buildCategory()} currency="USD" locale="en" />,
+    );
 
     expect(
       screen.getByText("No packages in this category yet."),
@@ -57,6 +59,7 @@ describe("CategoryDetail — with packages", () => {
           ],
         })}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -75,6 +78,7 @@ describe("CategoryDetail — with packages", () => {
       <CategoryDetail
         category={buildCategory({ name: "Ranks", description: "Server ranks" })}
         currency="USD"
+        locale="en"
       />,
     );
 

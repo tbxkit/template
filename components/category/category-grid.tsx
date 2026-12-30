@@ -12,9 +12,11 @@ const PREVIEW_LIMIT = 3;
 export function CategoryGrid({
   categories,
   currency,
+  locale,
 }: {
   categories: Category[];
   currency: string;
+  locale: string;
 }) {
   if (categories.length === 0) {
     return (
@@ -31,6 +33,7 @@ export function CategoryGrid({
           key={category.id}
           category={category}
           currency={currency}
+          locale={locale}
         />
       ))}
     </div>
@@ -42,9 +45,11 @@ export function CategoryGrid({
 function CategorySection({
   category,
   currency,
+  locale,
 }: {
   category: Category;
   currency: string;
+  locale: string;
 }) {
   const preview = category.packages.slice(0, PREVIEW_LIMIT);
   const remaining = category.packages.length - preview.length;
@@ -90,7 +95,12 @@ function CategorySection({
       {preview.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {preview.map((pkg) => (
-            <PackageCard key={pkg.id} pkg={pkg} currency={currency} />
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              currency={currency}
+              locale={locale}
+            />
           ))}
         </div>
       ) : (

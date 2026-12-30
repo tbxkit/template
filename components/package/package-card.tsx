@@ -8,10 +8,12 @@ import { QuickAddButton } from "./quick-add-button";
 export function PackageCard({
   pkg,
   currency,
+  locale,
   layout = "grid",
 }: {
   pkg: Package;
   currency: string;
+  locale: string;
   layout?: "grid" | "list";
 }) {
   const isList = layout === "list";
@@ -77,6 +79,7 @@ export function PackageCard({
             totalPrice={pkg.total_price}
             discount={pkg.discount}
             currency={currency}
+            locale={locale}
             className="text-sm font-medium text-primary"
           />
         </div>

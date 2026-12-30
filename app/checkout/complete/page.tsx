@@ -36,7 +36,11 @@ export default async function CheckoutCompletePage() {
       aria-live="polite"
       className="mx-auto flex max-w-xl flex-col items-center px-6 py-16 text-center"
     >
-      <OrderStatus basket={basket} currency={webstore.currency} />
+      <OrderStatus
+        basket={basket}
+        currency={webstore.currency}
+        locale={webstore.locale}
+      />
     </div>
   );
 }

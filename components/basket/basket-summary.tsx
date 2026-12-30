@@ -7,14 +7,16 @@ import { RemoveFromBasketButton } from "./remove-from-basket-button";
 export function BasketSummary({
   basket,
   currency,
+  locale,
   editableQuantityIds = [],
 }: {
   basket: Basket;
   currency: string;
+  locale: string;
   /** Packages whose quantity may be edited — see lib/tebex/quantity.ts. */
   editableQuantityIds?: number[];
 }) {
-  const total = formatCurrency(basket.total_price, currency);
+  const total = formatCurrency(basket.total_price, currency, locale);
 
   return (
     <div>
@@ -25,6 +27,7 @@ export function BasketSummary({
             key={`${item.id}:${item.gift_username ?? ""}`}
             item={item}
             currency={currency}
+            locale={locale}
             canEditQuantity={editableQuantityIds.includes(item.id)}
           />
         ))}
@@ -42,13 +45,15 @@ export function BasketSummary({
 function BasketItem({
   item,
   currency,
+  locale,
   canEditQuantity,
 }: {
   item: BasketPackage;
   currency: string;
+  locale: string;
   canEditQuantity: boolean;
 }) {
-  const price = formatCurrency(item.price, currency);
+  const price = formatCurrency(item.price, currency, locale);
 
   return (
     <li className="flex items-center gap-4 border-b border-border py-4 last:border-b-0">

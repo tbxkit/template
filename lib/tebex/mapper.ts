@@ -63,6 +63,19 @@ function toBoolean(value: unknown, fallback: boolean): boolean {
 // store) — read them off the same untyped record rather than typing a second
 // generated-schema shape just for two fields.
 
+// `Intl` throws for a malformed tag, and for a well-formed one it has no data
+// for it silently uses the machine's own locale, which is exactly what naming
+// a locale is meant to avoid. Accepts "en_US" as well as "en-US": Tebex.js
+// itself uses the underscore form.
+function toLocale(value: unknown): string {
+  const tag = toRequiredString(value, "").replaceAll("_", "-");
+  try {
+    return Intl.NumberFormat.supportedLocalesOf(tag)[0] ?? "en";
+  } catch {
+    return "en";
+  }
+}
+
 export function mapWebstore(raw: unknown): Webstore {
   const source = isRecord(raw) ? raw : {};
 
@@ -73,6 +86,7 @@ export function mapWebstore(raw: unknown): Webstore {
     logo: toNullableString(source.logo),
     currency: toRequiredString(source.currency, "USD"),
     lang: toRequiredString(source.lang, "en"),
+    locale: toLocale(source.lang),
     disabled: toBoolean(source.disabled, false),
     platform_type: toRequiredString(source.platform_type, ""),
     supports_usernames: toBoolean(source.supports_usernames, false),

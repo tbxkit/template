@@ -8,7 +8,8 @@
 // Field shapes only need to satisfy lib/tebex/mapper.ts.
 //
 // The account token picks the store: USERNAME_STORE_TOKEN is one where players
-// sign in with a username, any other token is one where they don't.
+// sign in with a username and the store language is Dutch, any other token is
+// one where they don't, in English.
 //
 // `POST /test/baskets/<ident>/complete` isn't Tebex's: it's how a test pays.
 
@@ -177,7 +178,11 @@ const server = createServer(async (req, res) => {
 
     if (method === "GET" && rest === "/") {
       return send(res, 200, {
-        data: { ...WEBSTORE, supports_usernames: usernameStore },
+        data: {
+          ...WEBSTORE,
+          supports_usernames: usernameStore,
+          lang: usernameStore ? "nl" : "en",
+        },
       });
     }
     if (method === "GET" && rest === "/categories") {

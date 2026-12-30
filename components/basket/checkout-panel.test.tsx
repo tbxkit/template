@@ -62,12 +62,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// QuantityForm and RemoveFromBasketButton import Server Actions.
-vi.mock("./update-quantity-action", () => ({ updateQuantityAction: vi.fn() }));
-vi.mock("./remove-from-basket-action", () => ({
-  removeFromBasketAction: vi.fn(),
-}));
-
 // PromoCodes has its own dedicated test file (promo-codes.test.tsx) and
 // transitively depends on Server Actions that call the live Tebex API —
 // stubbed here so this file can stay focused on CheckoutPanel's own
@@ -116,18 +110,21 @@ async function openCheckout() {
 
 describe("CheckoutPanel — idle state", () => {
   it("renders the basket summary and a link to the hosted checkout", () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
 
-    expect(screen.getByText("VIP Rank")).toBeInTheDocument();
+    expect(screen.getByText("summary")).toBeInTheDocument();
     expect(checkoutLink()).toHaveAttribute("href", HOSTED_URL);
   });
 
   it("falls back to a button when Tebex gives no hosted checkout", () => {
     render(
-      <CheckoutPanel
-        basket={buildBasket({ checkout_url: null })}
-        currency="USD"
-      />,
+      <CheckoutPanel basket={buildBasket({ checkout_url: null })}>
+        <p>summary</p>
+      </CheckoutPanel>,
     );
 
     expect(
@@ -139,9 +136,10 @@ describe("CheckoutPanel — idle state", () => {
     render(
       <CheckoutPanel
         basket={buildBasket({ username: "Notch" })}
-        currency="USD"
         canChangeUsername
-      />,
+      >
+        <p>summary</p>
+      </CheckoutPanel>,
     );
 
     expect(screen.getByText("Notch")).toBeInTheDocument();
@@ -154,10 +152,9 @@ describe("CheckoutPanel — idle state", () => {
 describe("CheckoutPanel — opening the popup", () => {
   it("launches Tebex.js with the basket's ident instead of navigating", async () => {
     render(
-      <CheckoutPanel
-        basket={buildBasket({ ident: "abc-123" })}
-        currency="USD"
-      />,
+      <CheckoutPanel basket={buildBasket({ ident: "abc-123" })}>
+        <p>summary</p>
+      </CheckoutPanel>,
     );
 
     // fireEvent returns false when the default action was prevented.
@@ -172,7 +169,11 @@ describe("CheckoutPanel — opening the popup", () => {
   });
 
   it("leaves a modified click to the browser", () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
     // Reading the event at the document, then stopping jsdom from navigating.
     let handled = true;
     document.addEventListener(
@@ -191,7 +192,11 @@ describe("CheckoutPanel — opening the popup", () => {
   });
 
   it("drops the previous launch's listeners on a new launch", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
 
     await openCheckout();
     unsubscribe.mockClear();
@@ -205,7 +210,11 @@ describe("CheckoutPanel — opening the popup", () => {
 describe("CheckoutPanel — popup unavailable", () => {
   it("goes to the hosted checkout when launching fails", async () => {
     checkout.launch.mockRejectedValue(new Error("blocked"));
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
 
     fireEvent.click(checkoutLink());
 
@@ -215,7 +224,11 @@ describe("CheckoutPanel — popup unavailable", () => {
   it("removes the overlay and moves on when the popup never answers", async () => {
     vi.useFakeTimers();
     checkout.launch.mockReturnValue(new Promise(() => {}));
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
 
     fireEvent.click(checkoutLink());
     await act(() => vi.advanceTimersByTimeAsync(9_000));
@@ -230,7 +243,11 @@ describe("CheckoutPanel — popup unavailable", () => {
     vi.useFakeTimers();
     checkout.lightbox = null;
     checkout.launch.mockReturnValue(new Promise(() => {}));
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
 
     fireEvent.click(checkoutLink());
 
@@ -247,10 +264,9 @@ describe("CheckoutPanel — popup unavailable", () => {
   it("says so when there's no hosted checkout either", async () => {
     checkout.launch.mockRejectedValue(new Error("blocked"));
     render(
-      <CheckoutPanel
-        basket={buildBasket({ checkout_url: null })}
-        currency="USD"
-      />,
+      <CheckoutPanel basket={buildBasket({ checkout_url: null })}>
+        <p>summary</p>
+      </CheckoutPanel>,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
@@ -263,7 +279,11 @@ describe("CheckoutPanel — popup unavailable", () => {
 
 describe("CheckoutPanel — popup events", () => {
   it("shows payment errors and stays on the basket", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
     await openCheckout();
 
     await fireHandler(handlers["payment:error"]);
@@ -275,7 +295,11 @@ describe("CheckoutPanel — popup events", () => {
   });
 
   it("re-fetches the basket on close", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
     await openCheckout();
 
     await fireHandler(handlers.close);
@@ -284,7 +308,11 @@ describe("CheckoutPanel — popup events", () => {
   });
 
   it("leaves the verdict on payment:complete to the order status page", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    render(
+      <CheckoutPanel basket={buildBasket()}>
+        <p>summary</p>
+      </CheckoutPanel>,
+    );
     await openCheckout();
 
     await fireHandler(handlers["payment:complete"]);

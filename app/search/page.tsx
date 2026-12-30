@@ -41,6 +41,7 @@ export default async function SearchPage({
                 key={pkg.id}
                 pkg={pkg}
                 currency={webstore.currency}
+                locale={webstore.locale}
               />
             ))}
           </div>

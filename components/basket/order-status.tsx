@@ -13,9 +13,11 @@ const LINK_CLASSNAME =
 export function OrderStatus({
   basket,
   currency,
+  locale,
 }: {
   basket: Basket | null;
   currency: string;
+  locale: string;
 }) {
   if (basket?.complete) {
     return (
@@ -47,7 +49,7 @@ export function OrderStatus({
           ))}
           <li className="flex justify-between px-4 py-3 font-medium">
             <span>Total</span>
-            <span>{formatCurrency(basket.total_price, currency)}</span>
+            <span>{formatCurrency(basket.total_price, currency, locale)}</span>
           </li>
         </ul>
         <Link href="/" className={`${LINK_CLASSNAME} mt-6`}>

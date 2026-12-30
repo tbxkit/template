@@ -29,11 +29,6 @@ export default defineConfig({
   reporter: "list",
   expect: { timeout: 10_000 },
   use: {
-    // The same locale as the servers below. Prices are formatted in the default
-    // locale of whichever side renders (lib/tebex/currency.ts), so with two
-    // different ones React discards the server's /cart and starts over,
-    // dropping anything typed or clicked in the meantime.
-    locale: Intl.DateTimeFormat().resolvedOptions().locale,
     baseURL: `http://127.0.0.1:${APP_PORT}`,
     trace: "on-first-retry",
   },

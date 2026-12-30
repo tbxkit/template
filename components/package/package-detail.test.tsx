@@ -41,7 +41,11 @@ function makePackage(media: PackageMedia[]): Package {
 describe("PackageDetail — gallery, single item", () => {
   it("renders a single image as the hero, with no thumbnail grid below it", () => {
     const { container } = render(
-      <PackageDetail pkg={makePackage([image("/hero.png")])} currency="USD" />,
+      <PackageDetail
+        pkg={makePackage([image("/hero.png")])}
+        currency="USD"
+        locale="en"
+      />,
     );
 
     expect(screen.getByRole("img", { name: "A package" })).toHaveAttribute(
@@ -55,7 +59,9 @@ describe("PackageDetail — gallery, single item", () => {
 describe("PackageDetail — gallery, multiple items", () => {
   it("shows the primary item as the hero, even if it isn't first in the array", () => {
     const media = [image("/secondary.png"), image("/primary.png", true)];
-    render(<PackageDetail pkg={makePackage(media)} currency="USD" />);
+    render(
+      <PackageDetail pkg={makePackage(media)} currency="USD" locale="en" />,
+    );
 
     const images = screen.getAllByRole("img", { name: "A package" });
     expect(images[0]).toHaveAttribute(
@@ -66,7 +72,9 @@ describe("PackageDetail — gallery, multiple items", () => {
 
   it("falls back to the first item as the hero when none is flagged primary", () => {
     const media = [image("/first.png"), image("/second.png")];
-    render(<PackageDetail pkg={makePackage(media)} currency="USD" />);
+    render(
+      <PackageDetail pkg={makePackage(media)} currency="USD" locale="en" />,
+    );
 
     const images = screen.getAllByRole("img", { name: "A package" });
     expect(images[0]).toHaveAttribute(
@@ -81,7 +89,9 @@ describe("PackageDetail — gallery, multiple items", () => {
       image("/second.png"),
       image("/third.png"),
     ];
-    render(<PackageDetail pkg={makePackage(media)} currency="USD" />);
+    render(
+      <PackageDetail pkg={makePackage(media)} currency="USD" locale="en" />,
+    );
 
     const images = screen.getAllByRole("img", { name: "A package" });
     expect(images).toHaveLength(3);
@@ -90,7 +100,7 @@ describe("PackageDetail — gallery, multiple items", () => {
   it("renders a video-type item with a native video element", () => {
     const media = [image("/primary.png", true), video("/clip.mp4")];
     const { container } = render(
-      <PackageDetail pkg={makePackage(media)} currency="USD" />,
+      <PackageDetail pkg={makePackage(media)} currency="USD" locale="en" />,
     );
 
     const videoEl = container.querySelector("video");
@@ -102,7 +112,7 @@ describe("PackageDetail — gallery, multiple items", () => {
   it("renders a video as the hero when it's the primary item", () => {
     const media = [image("/second.png"), video("/hero.mp4", true)];
     const { container } = render(
-      <PackageDetail pkg={makePackage(media)} currency="USD" />,
+      <PackageDetail pkg={makePackage(media)} currency="USD" locale="en" />,
     );
 
     const videoEl = container.querySelector("video");
@@ -111,10 +121,24 @@ describe("PackageDetail — gallery, multiple items", () => {
   });
 });
 
+describe("PackageDetail — expiration", () => {
+  it("writes the date in the store's language", () => {
+    const pkg = {
+      ...makePackage([]),
+      expiration_date: "2031-03-15T12:00:00Z",
+    };
+    render(<PackageDetail pkg={pkg} currency="EUR" locale="nl" />);
+
+    expect(
+      screen.getByText("Available until 15 maart 2031"),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("PackageDetail — no media", () => {
   it("falls back to pkg.image when pkg.media is empty", () => {
     const pkg = { ...makePackage([]), image: "/fallback.png" };
-    render(<PackageDetail pkg={pkg} currency="USD" />);
+    render(<PackageDetail pkg={pkg} currency="USD" locale="en" />);
 
     expect(screen.getByRole("img", { name: "A package" })).toHaveAttribute(
       "src",

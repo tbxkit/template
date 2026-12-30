@@ -32,7 +32,11 @@ export default async function CategoryPage({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <CategoryDetail category={category} currency={webstore.currency} />
+      <CategoryDetail
+        category={category}
+        currency={webstore.currency}
+        locale={webstore.locale}
+      />
     </div>
   );
 }
