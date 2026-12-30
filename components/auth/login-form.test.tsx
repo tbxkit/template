@@ -56,7 +56,8 @@ describe("LoginForm", () => {
     const notice = await screen.findByRole("region", {
       name: /Signed in as Notch/,
     });
-    expect(notice).toHaveFocus();
+    // Focus moves in an effect, which can run after the notice appears.
+    await waitFor(() => expect(notice).toHaveFocus());
     expect(screen.getByRole("link", { name: "VIP Rank" })).toHaveAttribute(
       "href",
       "/package/100",
