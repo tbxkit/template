@@ -1,131 +1,210 @@
 "use client";
 
-import { checkout } from "@tebexio/tebex.js";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 import type { Basket } from "@/lib/tebex/types";
 import { BasketSummary } from "./basket-summary";
-import { completeCheckoutAction } from "./checkout-action";
 import { PromoCodes } from "./promo-codes";
 
-/**
- * Fires a confetti burst once, on the actual moment of `payment:complete` —
- * not a component-level effect, since `complete` only flips once and this
- * has no state or props of its own to react to. `canvas-confetti` is a
- * dynamic `import()` rather than a top-level one so its code never ships in
- * the initial bundle a visitor loads to reach `/cart` at all, only once a
- * payment actually completes. Skipped under `prefers-reduced-motion` — it's
- * a delight, not information, so there's nothing lost by not animating it.
- */
-function celebrate(): void {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+// Same as Tebex.js's own limit for its launch callback.
+const LAUNCH_TIMEOUT_MS = 10_000;
 
-  import("canvas-confetti").then(({ default: confetti }) => {
-    confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
-  });
-}
+const CHECKOUT_CLASSNAME =
+  "focus-ring rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 aria-disabled:opacity-60";
+
+// Tebex.js exposes one shared `checkout` object for the whole page, which
+// outlives this component. Dropping the previous listeners before adding new
+// ones keeps events from being handled twice after navigating back here.
+let removeListeners = () => {};
 
 /**
- * Wraps the basket summary with the Tebex.js checkout overlay and the
- * post-checkout confirmation state. A Client Component because launching and
- * reacting to the Tebex.js overlay is unavoidably interactive (per
- * AGENTS.md's Client Component convention) — `BasketSummary` itself stays a
- * plain, presentational component and is simply rendered from here.
+ * Wraps the basket summary with the way to payment: the Tebex.js popup, on
+ * top of a plain link to Tebex's hosted checkout for the same basket. A
+ * Client Component because launching and reacting to the popup is unavoidably
+ * interactive — `BasketSummary` stays presentational and is rendered from here.
+ *
+ * The link is the reliable half. It works before or without JavaScript, and
+ * takes over if the popup's code can't be loaded, launching it fails, or its
+ * payment page never answers (typically blocked by a browser extension).
  *
  * Uses the `@tebexio/tebex.js` npm package rather than the CDN `<script>`
- * tag Tebex's docs also offer: it's the same library (confirmed against a
- * live checkout launch — its bundle includes the identical `zoid`-based
- * component), but ships real types and a plain ESM import instead of a
- * `window.Tebex` global, which fits this codebase's conventions better and
- * avoids a manual "has the script loaded yet" readiness gate. Importing it
- * has no import-time side effects (verified: it loads cleanly under plain
- * Node with no `window`/`document`), so it's safe from this Client
- * Component even though Next.js also renders Client Components on the
- * server for the initial HTML.
+ * tag Tebex's docs also offer: the same library, but with real types and a
+ * plain ESM import instead of a `window.Tebex` global. Imported on click, not
+ * at the top: it's large, and a blocked file then only costs the popup rather
+ * than breaking the whole basket page.
  */
 export function CheckoutPanel({
   basket,
   currency,
+  editableQuantityIds = [],
+  canChangeUsername = false,
 }: {
   basket: Basket;
   currency: string;
+  /** Packages whose quantity may be edited — see lib/tebex/quantity.ts. */
+  editableQuantityIds?: number[];
+  /** True on username stores, where the visitor chose the name themselves. */
+  canChangeUsername?: boolean;
 }) {
   const router = useRouter();
-  const [complete, setComplete] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Mirrors `complete` but readable synchronously from inside the Tebex.js
-  // event callbacks below, which close over state from whenever `init` ran
-  // rather than the latest render.
-  const completeRef = useRef(false);
-  const initializedRef = useRef(false);
+  const [isWindowSilent, setIsWindowSilent] = useState(false);
+  // Guards against a second click before `isOpening` has rendered.
+  const openingRef = useRef(false);
 
-  function initCheckout() {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
+  async function openPopup() {
+    const { checkout } = await import("@tebexio/tebex.js");
 
+    removeListeners();
     // "auto" matches this store's own light/dark theming (see
     // themes/default.css) rather than forcing one look regardless of the
     // visitor's system preference.
     checkout.init({ ident: basket.ident, theme: "auto" });
-
-    checkout.on("payment:complete", () => {
-      completeRef.current = true;
-      setComplete(true);
-      completeCheckoutAction().then(() => router.refresh());
-      celebrate();
-    });
-
-    checkout.on("payment:error", () => {
-      setError(
-        "There was a problem processing your payment. Please try again.",
-      );
-    });
-
-    checkout.on("close", () => {
-      // A coupon or other basket-affecting action may have happened inside
-      // the overlay even without a completed payment, so re-fetch rather
-      // than assume the basket is unchanged. Skipped once payment has
-      // completed — refreshing there would re-run this Server Component
-      // with the now-cleared basket and swap the confirmation below back to
-      // the empty-basket state.
-      if (!completeRef.current) {
+    const unsubscribes = [
+      // Only a cue to go and look: the page asks Tebex whether it's paid.
+      // The refresh updates the header's basket count, which lives in the
+      // root layout and isn't rendered again by navigating.
+      checkout.on("payment:complete", () => {
+        router.push("/checkout/complete");
         router.refresh();
+      }),
+      checkout.on("payment:error", () => {
+        setError(
+          "There was a problem processing your payment. Please try again.",
+        );
+      }),
+      // A coupon may have been applied inside the popup, or a payment may
+      // have been confirmed since the status page was first shown.
+      checkout.on("close", () => router.refresh()),
+    ];
+    removeListeners = () => {
+      for (const unsubscribe of unsubscribes) unsubscribe();
+    };
+
+    // `launch()` resolves once Tebex's page inside the popup has answered. If
+    // that page is blocked it never settles, leaving an overlay over the
+    // basket that can't be closed.
+    //
+    // On a small screen (including many laptops: under 800 by 760 pixels)
+    // Tebex.js opens a separate window instead of an overlay. That may just be
+    // slow, with the visitor already looking at it, so rather than taking over
+    // this offers the hosted checkout next to it.
+    const launched = checkout.launch().then(() => setIsWindowSilent(false));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        launched,
+        new Promise<void>((resolve, reject) => {
+          timer = setTimeout(() => {
+            if (checkout.lightbox) {
+              reject(new Error("Tebex.js checkout did not load"));
+            } else {
+              setIsWindowSilent(true);
+              resolve();
+            }
+          }, LAUNCH_TIMEOUT_MS);
+        }),
+      ]);
+    } catch (launchError) {
+      removeListeners();
+      if (checkout.lightbox) checkout.destroy();
+      throw launchError;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function handleCheckout(event: MouseEvent) {
+    // Leave "open in a new tab" and the like to the browser.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    if (openingRef.current) return;
+
+    openingRef.current = true;
+    setIsOpening(true);
+    setError(null);
+    setIsWindowSilent(false);
+    try {
+      await openPopup();
+    } catch {
+      if (basket.checkout_url) {
+        window.location.assign(basket.checkout_url);
+      } else {
+        setError("Checkout could not be opened. Please try again.");
       }
-    });
+    } finally {
+      openingRef.current = false;
+      setIsOpening(false);
+    }
   }
 
-  function handleCheckout() {
-    initCheckout();
-    checkout.launch();
-  }
-
-  if (complete) {
-    return (
-      <output className="block rounded-lg border border-border bg-card px-6 py-16 text-center">
-        <h2 className="text-xl font-semibold text-foreground">
-          Thank you for your purchase!
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your payment was completed successfully.
-        </p>
-      </output>
-    );
-  }
+  const label = isOpening ? "Opening checkout…" : "Checkout";
 
   return (
     <div>
-      <BasketSummary basket={basket} currency={currency} />
+      <BasketSummary
+        basket={basket}
+        currency={currency}
+        editableQuantityIds={editableQuantityIds}
+      />
       <PromoCodes basket={basket} />
       <div className="mt-6 flex flex-col items-end gap-2">
-        <button
-          type="button"
-          onClick={handleCheckout}
-          className="focus-ring rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          Checkout
-        </button>
+        {basket.username ? (
+          <p className="text-sm text-muted-foreground">
+            Buying as{" "}
+            <strong className="font-medium text-foreground">
+              {basket.username}
+            </strong>
+            {canChangeUsername ? (
+              <>
+                {" · "}
+                <Link
+                  href="/login?next=/cart"
+                  className="focus-ring rounded-sm underline underline-offset-2 hover:text-foreground"
+                >
+                  Change username
+                </Link>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+        {basket.checkout_url ? (
+          <a
+            href={basket.checkout_url}
+            onClick={handleCheckout}
+            aria-disabled={isOpening}
+            className={CHECKOUT_CLASSNAME}
+          >
+            {label}
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCheckout}
+            aria-disabled={isOpening}
+            className={CHECKOUT_CLASSNAME}
+          >
+            {label}
+          </button>
+        )}
+        {isWindowSilent && basket.checkout_url ? (
+          <p role="alert" className="text-sm text-muted-foreground">
+            Checkout opened in a separate window. If it does not load there,{" "}
+            <a
+              href={basket.checkout_url}
+              className="focus-ring rounded-sm underline underline-offset-2 hover:text-foreground"
+            >
+              continue on the Tebex checkout page
+            </a>
+            .
+          </p>
+        ) : null}
         {error ? (
-          <p aria-live="polite" className="text-sm text-muted-foreground">
+          <p role="alert" className="text-sm text-muted-foreground">
             {error}
           </p>
         ) : null}

@@ -56,6 +56,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 10,
     currency: "USD",
     username: null,
+    checkout_url: null,
     ...overrides,
   };
 }

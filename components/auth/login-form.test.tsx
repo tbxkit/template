@@ -37,6 +37,38 @@ describe("LoginForm", () => {
     expect(formData.get("next")).toBe("/cart");
   });
 
+  it("lists what is missing from the basket and moves focus there", async () => {
+    loginAction.mockResolvedValueOnce({
+      success: true,
+      username: "Notch",
+      next: "/cart",
+      leftBehind: [
+        { name: "VIP Rank", packageId: 100, reason: "needs-options" },
+        { name: "Coupon SAVE10", packageId: null, reason: "refused" },
+      ],
+    });
+    render(<LoginForm next="/cart" />);
+    fireEvent.change(screen.getByLabelText("Username"), {
+      target: { value: "Notch" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    const notice = await screen.findByRole("region", {
+      name: /Signed in as Notch/,
+    });
+    // Focus moves in an effect, which can run after the notice appears.
+    await waitFor(() => expect(notice).toHaveFocus());
+    expect(screen.getByRole("link", { name: "VIP Rank" })).toHaveAttribute(
+      "href",
+      "/package/100",
+    );
+    expect(screen.getByText("Coupon SAVE10")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveAttribute(
+      "href",
+      "/cart",
+    );
+  });
+
   it("shows a specific error message when the action rejects the submission", async () => {
     loginAction.mockResolvedValueOnce({
       success: false,

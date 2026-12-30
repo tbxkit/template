@@ -92,6 +92,25 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           itemCount={itemCount}
           username={username}
         />
+        {/*
+          Pages stream in behind loading.tsx, and swapping them in takes
+          JavaScript: without it /cart never gets past its skeleton. This
+          layout isn't streamed, so it can still offer a filled basket's way
+          to payment.
+        */}
+        {itemCount > 0 && basket?.checkout_url ? (
+          <noscript>
+            <p className="border-b border-border bg-card px-6 py-3 text-center text-sm text-card-foreground">
+              This store needs JavaScript to browse.{" "}
+              <a
+                href={basket.checkout_url}
+                className="focus-ring rounded-sm font-medium underline underline-offset-2"
+              >
+                Check out your basket on Tebex
+              </a>
+            </p>
+          </noscript>
+        ) : null}
         <main id="main-content" className="flex-1">
           {/*
             Scoped to `main` rather than the whole body: the only current

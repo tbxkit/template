@@ -26,14 +26,14 @@ npm run dev
 | `npm run lint` | clean (Biome — lint + format) |
 | `npm run typecheck` | clean (`next typegen` + `tsc --noEmit`; no token needed) |
 | `npm run test` | green (Vitest unit suite) |
+| `npm run test:e2e` | green (Playwright, against a production build) |
 
-CI runs the same three on every push and PR. `npm run format` applies Biome's
+CI runs the same four on every pull request and every push to `main`. `npm run format` applies Biome's
 fixes.
 
-`npm run test:e2e` (Playwright, against a fixture Tebex server — no token or
-network needed; run `npx playwright install chromium` once first) covers the
-route layer and real-browser accessibility. It isn't in CI yet but should pass
-locally before a change to routing, data flow, or a live region.
+`npm run test:e2e` builds the app and runs it against a fixture Tebex server, so
+it needs no token; run `npx playwright install chromium` once first. It covers
+the route layer, the basket and checkout flows, and real-browser accessibility.
 
 ## Conventions
 

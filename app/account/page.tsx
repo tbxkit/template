@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/components/auth/logout-action";
 import { getWebstore } from "@/lib/tebex";
@@ -26,7 +27,20 @@ export default async function AccountPage() {
       <dl className="mt-6 divide-y divide-border rounded-lg border border-border">
         <div className="flex items-center justify-between px-4 py-3">
           <dt className="text-sm text-muted-foreground">Username</dt>
-          <dd className="text-sm font-medium text-foreground">{username}</dd>
+          <dd className="text-sm font-medium text-foreground">
+            {username}
+            {webstore.supports_usernames ? (
+              <>
+                {" "}
+                <Link
+                  href="/login?next=/account"
+                  className="focus-ring ml-2 rounded-sm font-normal text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                >
+                  Change username
+                </Link>
+              </>
+            ) : null}
+          </dd>
         </div>
         <div className="flex items-center justify-between px-4 py-3">
           <dt className="text-sm text-muted-foreground">Platform</dt>
