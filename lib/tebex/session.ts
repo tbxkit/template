@@ -135,18 +135,6 @@ export async function setCurrentUsername(username: string): Promise<void> {
 }
 
 /**
- * Clears the basket-ident cookie once a basket is done being useful (e.g.
- * after a completed checkout) so the next add-to-basket call starts a fresh
- * one. Only callable from a Server Action or Route Handler, same as
- * `ensureBasket`. Does not touch the basket on Tebex's side — a completed
- * basket is left as-is; this only stops this visitor from reusing its ident.
- */
-export async function clearBasketSession(): Promise<void> {
-  const store = await cookies();
-  store.delete(BASKET_COOKIE);
-}
-
-/**
  * Logs the visitor out: clears both the username and basket cookies.
  *
  * Both are cleared together, not just the username: a basket's `username`

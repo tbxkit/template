@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { BasketEmpty } from "@/components/basket/basket-empty";
 import { CheckoutPanel } from "@/components/basket/checkout-panel";
-import { getWebstore } from "@/lib/tebex";
+import { getPackage, getWebstore } from "@/lib/tebex";
+import { canChangeQuantity } from "@/lib/tebex/quantity";
 import { getCurrentBasket } from "@/lib/tebex/session";
+import type { Basket } from "@/lib/tebex/types";
 
 export const metadata: Metadata = {
   title: "Your Basket",
@@ -14,11 +16,28 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+// A basket doesn't say whether a package allows quantities, so this asks the
+// (cached) catalog. A failed lookup only costs that package its quantity
+// field; it must never keep a visitor from their basket.
+async function getEditableQuantityIds(basket: Basket): Promise<number[]> {
+  const ids = [...new Set(basket.packages.map((item) => item.id))];
+  const packages = await Promise.all(
+    ids.map((id) => getPackage(id).catch(() => null)),
+  );
+  return ids.filter((id, index) =>
+    canChangeQuantity(basket, id, packages[index]),
+  );
+}
+
 export default async function CartPage() {
   const [basket, webstore] = await Promise.all([
     getCurrentBasket(),
     getWebstore(),
   ]);
+
+  const editableQuantityIds = basket
+    ? await getEditableQuantityIds(basket)
+    : [];
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
@@ -27,7 +46,12 @@ export default async function CartPage() {
         {!basket || basket.packages.length === 0 ? (
           <BasketEmpty />
         ) : (
-          <CheckoutPanel basket={basket} currency={webstore.currency} />
+          <CheckoutPanel
+            basket={basket}
+            currency={webstore.currency}
+            editableQuantityIds={editableQuantityIds}
+            canChangeUsername={webstore.supports_usernames}
+          />
         )}
       </div>
     </div>

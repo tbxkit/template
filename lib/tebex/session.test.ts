@@ -16,7 +16,6 @@ vi.mock("@/lib/logger", () => ({
 
 import {
   clearAuthSession,
-  clearBasketSession,
   ensureBasket,
   getCurrentBasket,
   getCurrentUsername,
@@ -263,19 +262,6 @@ describe("username cookie accessors", () => {
 });
 
 describe("session teardown", () => {
-  it("clearBasketSession deletes only the basket cookie", async () => {
-    const store = fakeCookieStore({
-      [BASKET_COOKIE]: "id-1",
-      [USERNAME_COOKIE]: "Alex",
-    });
-    cookies.mockResolvedValue(store);
-
-    await clearBasketSession();
-
-    expect(store.delete).toHaveBeenCalledWith(BASKET_COOKIE);
-    expect(store.delete).not.toHaveBeenCalledWith(USERNAME_COOKIE);
-  });
-
   it("clearAuthSession deletes both the username and basket cookies", async () => {
     const store = fakeCookieStore({
       [BASKET_COOKIE]: "id-1",

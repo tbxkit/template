@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const site = vi.hoisted(() => ({ SITE_URL: "" }));
+vi.mock("@/lib/site", () => site);
+
 import { TebexRequestError } from "./client";
-import { updatePackageQuantity } from "./index";
+import { createBasket, updatePackageQuantity } from "./index";
 
 const fetchMock = vi.fn();
 
@@ -14,6 +17,34 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+async function createdBody(username?: string): Promise<unknown> {
+  fetchMock.mockResolvedValue(Response.json({ data: { ident: "new" } }));
+  await createBasket(username);
+  return (fetchMock.mock.calls[0][0] as Request).json();
+}
+
+describe("createBasket", () => {
+  it("sends the pages to return to after checkout", async () => {
+    site.SITE_URL = "https://store.example.com/";
+
+    expect(await createdBody("Notch")).toEqual({
+      username: "Notch",
+      complete_url: "https://store.example.com/checkout/complete",
+      cancel_url: "https://store.example.com/cart",
+    });
+  });
+
+  it.each([
+    "",
+    "http://localhost:3000",
+    "store.example.com",
+  ])("leaves the return pages out when SITE_URL is %j", async (url) => {
+    site.SITE_URL = url;
+
+    expect(await createdBody("Notch")).toEqual({ username: "Notch" });
+  });
 });
 
 describe("updatePackageQuantity", () => {

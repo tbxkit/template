@@ -1,5 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Basket } from "@/lib/tebex/types";
 import { CheckoutPanel } from "./checkout-panel";
 
@@ -13,38 +19,54 @@ async function fireHandler(handler: () => void) {
   });
 }
 
-const { checkout, handlers, routerRefresh, completeCheckoutAction, confetti } =
+const { checkout, handlers, routerRefresh, routerPush, unsubscribe } =
   vi.hoisted(() => {
     const handlers: Record<string, () => void> = {};
+    const unsubscribe = vi.fn();
     return {
       handlers,
+      unsubscribe,
       routerRefresh: vi.fn(),
-      completeCheckoutAction: vi.fn().mockResolvedValue(undefined),
-      confetti: vi.fn(),
+      routerPush: vi.fn(),
       checkout: {
         init: vi.fn(),
         launch: vi.fn(),
+        destroy: vi.fn(),
+        lightbox: {} as object | null,
         on: vi.fn((event: string, callback: () => void) => {
           handlers[event] = callback;
+          return unsubscribe;
         }),
       },
     };
   });
 
 vi.mock("@tebexio/tebex.js", () => ({ checkout }));
-vi.mock("canvas-confetti", () => ({ default: confetti }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: routerRefresh }),
+  useRouter: () => ({ refresh: routerRefresh, push: routerPush }),
 }));
 
-vi.mock("./checkout-action", () => ({ completeCheckoutAction }));
+const assign = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
   for (const key of Object.keys(handlers)) delete handlers[key];
-  completeCheckoutAction.mockResolvedValue(undefined);
+  checkout.launch.mockResolvedValue(undefined);
+  checkout.lightbox = {};
+  vi.stubGlobal("location", { ...window.location, assign });
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+// QuantityForm and RemoveFromBasketButton import Server Actions.
+vi.mock("./update-quantity-action", () => ({ updateQuantityAction: vi.fn() }));
+vi.mock("./remove-from-basket-action", () => ({
+  removeFromBasketAction: vi.fn(),
+}));
 
 // PromoCodes has its own dedicated test file (promo-codes.test.tsx) and
 // transitively depends on Server Actions that call the live Tebex API —
@@ -53,6 +75,8 @@ beforeEach(() => {
 vi.mock("./promo-codes", () => ({
   PromoCodes: () => <div data-testid="promo-codes-stub" />,
 }));
+
+const HOSTED_URL = "https://pay.tebex.io/basket-ident";
 
 function buildBasket(overrides: Partial<Basket> = {}): Basket {
   return {
@@ -77,22 +101,58 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 10,
     currency: "USD",
     username: null,
-    checkout_url: null,
+    checkout_url: HOSTED_URL,
     ...overrides,
   };
 }
 
+const checkoutLink = () => screen.getByRole("link", { name: "Checkout" });
+
+async function openCheckout() {
+  fireEvent.click(checkoutLink());
+  await waitFor(() => expect(checkout.launch).toHaveBeenCalled());
+  await waitFor(() => expect(checkoutLink()).toBeInTheDocument());
+}
+
 describe("CheckoutPanel — idle state", () => {
-  it("renders the basket summary and a Checkout button", () => {
+  it("renders the basket summary and a link to the hosted checkout", () => {
     render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
 
     expect(screen.getByText("VIP Rank")).toBeInTheDocument();
+    expect(checkoutLink()).toHaveAttribute("href", HOSTED_URL);
+  });
+
+  it("falls back to a button when Tebex gives no hosted checkout", () => {
+    render(
+      <CheckoutPanel
+        basket={buildBasket({ checkout_url: null })}
+        currency="USD"
+      />,
+    );
+
     expect(
       screen.getByRole("button", { name: "Checkout" }),
     ).toBeInTheDocument();
   });
 
-  it("initializes and launches Tebex.js checkout with the basket's ident on click", () => {
+  it("shows who the purchase is for, with a way to correct it", () => {
+    render(
+      <CheckoutPanel
+        basket={buildBasket({ username: "Notch" })}
+        currency="USD"
+        canChangeUsername
+      />,
+    );
+
+    expect(screen.getByText("Notch")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Change username" }),
+    ).toHaveAttribute("href", "/login?next=/cart");
+  });
+});
+
+describe("CheckoutPanel — opening the popup", () => {
+  it("launches Tebex.js with the basket's ident instead of navigating", async () => {
     render(
       <CheckoutPanel
         basket={buildBasket({ ident: "abc-123" })}
@@ -100,110 +160,137 @@ describe("CheckoutPanel — idle state", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    // fireEvent returns false when the default action was prevented.
+    expect(fireEvent.click(checkoutLink())).toBe(false);
+    await waitFor(() => expect(checkout.launch).toHaveBeenCalled());
 
     expect(checkout.init).toHaveBeenCalledWith({
       ident: "abc-123",
       theme: "auto",
     });
-    expect(checkout.launch).toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
   });
 
-  it("only initializes once across repeated clicks", () => {
+  it("leaves a modified click to the browser", () => {
     render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    const button = screen.getByRole("button", { name: "Checkout" });
+    // Reading the event at the document, then stopping jsdom from navigating.
+    let handled = true;
+    document.addEventListener(
+      "click",
+      (event) => {
+        handled = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
 
-    fireEvent.click(button);
-    fireEvent.click(button);
+    fireEvent.click(checkoutLink(), { ctrlKey: true });
 
-    expect(checkout.init).toHaveBeenCalledTimes(1);
-    expect(checkout.launch).toHaveBeenCalledTimes(2);
+    expect(handled).toBe(false);
+    expect(checkout.launch).not.toHaveBeenCalled();
+  });
+
+  it("drops the previous launch's listeners on a new launch", async () => {
+    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+
+    await openCheckout();
+    unsubscribe.mockClear();
+    checkout.launch.mockClear();
+    await openCheckout();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(3);
   });
 });
 
-describe("CheckoutPanel — payment:error", () => {
-  it("shows a visible error message and stays on the basket view", async () => {
+describe("CheckoutPanel — popup unavailable", () => {
+  it("goes to the hosted checkout when launching fails", async () => {
+    checkout.launch.mockRejectedValue(new Error("blocked"));
     render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+
+    fireEvent.click(checkoutLink());
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(HOSTED_URL));
+  });
+
+  it("removes the overlay and moves on when the popup never answers", async () => {
+    vi.useFakeTimers();
+    checkout.launch.mockReturnValue(new Promise(() => {}));
+    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+
+    fireEvent.click(checkoutLink());
+    await act(() => vi.advanceTimersByTimeAsync(9_000));
+    expect(assign).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+
+    expect(checkout.destroy).toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith(HOSTED_URL);
+  });
+
+  it("offers the hosted checkout next to a separate window that stays silent", async () => {
+    vi.useFakeTimers();
+    checkout.lightbox = null;
+    checkout.launch.mockReturnValue(new Promise(() => {}));
+    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+
+    fireEvent.click(checkoutLink());
+
+    await act(() => vi.advanceTimersByTimeAsync(11_000));
+
+    expect(checkout.destroy).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(checkoutLink()).toHaveAttribute("aria-disabled", "false");
+    expect(
+      screen.getByRole("link", { name: "continue on the Tebex checkout page" }),
+    ).toHaveAttribute("href", HOSTED_URL);
+  });
+
+  it("says so when there's no hosted checkout either", async () => {
+    checkout.launch.mockRejectedValue(new Error("blocked"));
+    render(
+      <CheckoutPanel
+        basket={buildBasket({ checkout_url: null })}
+        currency="USD"
+      />,
+    );
+
     fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Checkout could not be opened. Please try again.",
+    );
+  });
+});
+
+describe("CheckoutPanel — popup events", () => {
+  it("shows payment errors and stays on the basket", async () => {
+    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
+    await openCheckout();
 
     await fireHandler(handlers["payment:error"]);
 
-    expect(
-      screen.getByText(
-        "There was a problem processing your payment. Please try again.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Checkout" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "There was a problem processing your payment. Please try again.",
+    );
+    expect(checkoutLink()).toBeInTheDocument();
   });
-});
 
-describe("CheckoutPanel — close without completing", () => {
-  it("refreshes the route to re-fetch the basket", async () => {
+  it("re-fetches the basket on close", async () => {
     render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    await openCheckout();
 
     await fireHandler(handlers.close);
 
     expect(routerRefresh).toHaveBeenCalled();
   });
-});
 
-describe("CheckoutPanel — payment:complete", () => {
-  it("replaces the basket view with a distinct confirmation message", async () => {
+  it("leaves the verdict on payment:complete to the order status page", async () => {
     render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    await openCheckout();
 
     await fireHandler(handlers["payment:complete"]);
 
-    expect(
-      screen.getByText("Thank you for your purchase!"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Checkout" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("VIP Rank")).not.toBeInTheDocument();
-  });
-
-  it("clears the basket session via the server action", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
-
-    await fireHandler(handlers["payment:complete"]);
-
-    expect(completeCheckoutAction).toHaveBeenCalled();
-  });
-
-  it("does not refresh the route on a subsequent close event (would flip back to the empty-basket state)", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
-
-    await fireHandler(handlers["payment:complete"]);
-    routerRefresh.mockClear();
-    await fireHandler(handlers.close);
-
-    expect(routerRefresh).not.toHaveBeenCalled();
-  });
-
-  it("fires a confetti burst", async () => {
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
-
-    await fireHandler(handlers["payment:complete"]);
-    await vi.waitFor(() => expect(confetti).toHaveBeenCalled());
-  });
-
-  it("skips confetti when the visitor prefers reduced motion", async () => {
-    const originalMatchMedia = window.matchMedia;
-    window.matchMedia = (query: string) =>
-      ({ matches: query.includes("reduce") }) as MediaQueryList;
-
-    render(<CheckoutPanel basket={buildBasket()} currency="USD" />);
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
-    await fireHandler(handlers["payment:complete"]);
-
-    expect(confetti).not.toHaveBeenCalled();
-    window.matchMedia = originalMatchMedia;
+    expect(routerPush).toHaveBeenCalledWith("/checkout/complete");
+    expect(routerRefresh).toHaveBeenCalled();
+    expect(screen.queryByText(/thank you/i)).not.toBeInTheDocument();
   });
 });
