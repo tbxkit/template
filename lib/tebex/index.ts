@@ -226,6 +226,31 @@ export async function removePackageFromBasket(
   return mapBasket(result);
 }
 
+// Same bare-API-root path family as the two above, but a PUT that is declared
+// to return no body — so the caller re-renders from a fresh getBasket instead.
+// The empty not-found list makes a 404 throw: here it means the change didn't
+// happen, never "nothing to show".
+//
+// Addresses a line by package id only, so it can't tell apart two lines of the
+// same package (e.g. one of them a gift).
+export async function updatePackageQuantity(
+  ident: string,
+  packageId: number,
+  quantity: number,
+): Promise<void> {
+  await resolveTebexResponse(
+    basketPackageRequest<unknown>(
+      `/baskets/${encodeURIComponent(ident)}/packages/${packageId}`,
+      {
+        method: "PUT",
+        cache: "no-store",
+        body: JSON.stringify({ quantity }),
+      },
+    ),
+    [],
+  );
+}
+
 // Unlike the basket-packages endpoints above, coupons/gift cards/creator
 // codes ARE correctly account-scoped as the generated schema declares —
 // confirmed against a live store — so these go through `tebexClient()`'s

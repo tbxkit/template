@@ -30,6 +30,21 @@ export function tebexClient() {
   });
 }
 
+/**
+ * A non-OK Tebex response. `detail` is Tebex's own explanation when it gave
+ * one (see `extractErrorDetail`) and is safe to show; `message` may instead
+ * contain the request URL, which includes the basket ident.
+ */
+export class TebexRequestError extends Error {
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = "TebexRequestError";
+  }
+}
+
 type TebexResult<T> = { data?: T; error?: unknown; response: Response };
 
 // Tebex's own error responses follow this shape (an RFC 7807-style problem
@@ -69,7 +84,9 @@ export async function basketPackageRequest<T>(
   });
 
   if (response.ok) {
-    return { data: (await response.json()) as T, response };
+    // The update-quantity endpoint declares no response body at all.
+    const body = await response.text();
+    return { data: (body ? JSON.parse(body) : null) as T, response };
   }
   const error = await response.json().catch(() => undefined);
   return { error, response };
@@ -98,9 +115,11 @@ export async function resolveTebexResponse<T>(
   }
 
   if (!response.ok || data === undefined) {
-    throw new Error(
-      extractErrorDetail(error) ??
+    const detail = extractErrorDetail(error);
+    throw new TebexRequestError(
+      detail ??
         `Tebex API request failed (${response.status}): ${response.url}`,
+      detail,
     );
   }
 

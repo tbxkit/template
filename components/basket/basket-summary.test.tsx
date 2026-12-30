@@ -7,6 +7,8 @@ import { BasketSummary } from "./basket-summary";
 vi.mock("./remove-from-basket-action", () => ({
   removeFromBasketAction: vi.fn(),
 }));
+// So does QuantityForm.
+vi.mock("./update-quantity-action", () => ({ updateQuantityAction: vi.fn() }));
 
 function buildItem(overrides: Partial<BasketPackage> = {}): BasketPackage {
   return {
@@ -71,6 +73,41 @@ describe("BasketSummary", () => {
     expect(screen.getByText("Starter Kit")).toBeInTheDocument();
     expect(screen.getByText("Qty: 2")).toBeInTheDocument();
     expect(screen.getByText("Qty: 1")).toBeInTheDocument();
+  });
+
+  it("offers a quantity field only for the packages that allow it", () => {
+    const basket = buildBasket({
+      packages: [
+        buildItem({ id: 1, name: "VIP Rank", quantity: 1 }),
+        buildItem({ id: 2, name: "Crate Key", quantity: 4 }),
+      ],
+    });
+    render(
+      <BasketSummary
+        basket={basket}
+        currency="USD"
+        editableQuantityIds={[2]}
+      />,
+    );
+
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantity of Crate Key" }),
+    ).toHaveValue(4);
+    expect(screen.getByText("Qty: 1")).toBeInTheDocument();
+  });
+
+  it("says who a gift is for", () => {
+    const basket = buildBasket({
+      packages: [
+        buildItem(),
+        buildItem({ is_gift: true, gift_username: "Alex" }),
+      ],
+    });
+    render(<BasketSummary basket={basket} currency="USD" />);
+
+    expect(screen.getAllByText("VIP Rank")).toHaveLength(2);
+    expect(screen.getByText("Gift for Alex")).toBeInTheDocument();
   });
 
   it("shows each line-item price and the basket total in the store currency", () => {
