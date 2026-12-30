@@ -15,7 +15,7 @@ Anything it prohibits has an **Exception Process** — agreed with a maintainer
 
 ```bash
 npm install
-cp .env.example .env.local   # set TEBEX_PUBLIC_TOKEN
+cp .env.example .env.local   # optional: set TEBEX_PUBLIC_TOKEN, or work with the demo store
 npm run dev
 ```
 
