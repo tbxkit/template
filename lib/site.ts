@@ -1,7 +1,7 @@
 /**
  * Canonical absolute URL this store is deployed at — used to build absolute
- * URLs for `robots.txt`, `sitemap.xml`, Open Graph metadata, and the package
- * page's JSON-LD.
+ * URLs for `robots.txt`, `sitemap.xml`, Open Graph metadata, the package
+ * page's JSON-LD, and the pages Tebex returns a buyer to after checkout.
  *
  * `SITE_URL` is the explicit knob (set it on any host; the Dockerfile bakes
  * it in at build time). On Vercel, if it's unset, fall back to

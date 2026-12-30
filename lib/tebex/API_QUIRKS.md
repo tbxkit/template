@@ -120,6 +120,20 @@ it actually matters when you're changing that code.
   dashboard setting, not because Tebex requires it. See
   `components/package/package-detail.tsx`.
 
+- **Updating a quantity (`PUT /baskets/{ident}/packages/{packageId}`) is NOT yet
+  confirmed against a live store.** The path assumes the same bare API root as
+  the other basket-packages endpoints, and the empty response body comes from
+  the generated schema. It has no way to say which line is meant when a package
+  is in the basket twice, and whether it preserves a gift's recipient is
+  unknown, hence `lib/tebex/quantity.ts`. See `updatePackageQuantity` in
+  `lib/tebex/index.ts`.
+- **Other basket fields taken from the schema, NOT yet confirmed live:**
+  `complete` (when exactly it turns true), `links.checkout`,
+  `in_basket.gift_username`/`gift_username_id` (relied on to keep a gift a gift
+  when a basket is copied, see `lib/tebex/sign-in.ts`), and
+  `complete_url`/`cancel_url` on creation. A basket doesn't report the chosen
+  `variable_data` at all.
+
 If you find a new mismatch, add it here as a one-line pointer and document the
 full reasoning inline at the point it's handled — the same pattern every entry
 above already follows.
