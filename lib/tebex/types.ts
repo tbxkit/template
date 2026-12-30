@@ -198,3 +198,14 @@ export interface Category extends BaseItem {
   /** Owner-configured presentation, set in the Tebex dashboard. Anything other than "list" is treated as "grid". */
   display_type: CategoryDisplayType;
 }
+
+/**
+ * Something in a visitor's basket that couldn't be moved to the new basket
+ * they got by changing their username — see `lib/tebex/sign-in.ts`.
+ */
+export interface LeftBehindItem {
+  name: string;
+  /** Null for a coupon, gift card or creator code. */
+  packageId: number | null;
+  reason: "needs-options" | "unknown-recipient" | "refused";
+}
