@@ -41,6 +41,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "25.0.1",
+    "parse5": "^8.1.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",
@@ -48,6 +49,7 @@
   },
   "overrides": {
     "jsdom": "25.0.1",
+    "parse5": "^8.1.1",
     "postcss-selector-parser": "^6.1.6"
   }
 }
