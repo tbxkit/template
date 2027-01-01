@@ -55,3 +55,28 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - run: npm run test:e2e
+
+  # The built app served on older Node. The other jobs run the newest Node 22,
+  # which can load ES modules with `require()`; Node before 20.19 and 22.12
+  # can't, so a server dependency that needs it gives a 500 on every page on a
+  # host with an older runtime while everything else stays green. Versions:
+  # the lowest "engines" allows, and 22.11.
+  runtime-node:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ["20.9.0", "22.11.0"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: ./scripts/serve-check.sh
+        env:
+          RUNTIME_NODE: ${{ matrix.runtime }}
