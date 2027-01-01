@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./.github/brand/banner.svg" alt="tbxkit template: forkable Next.js storefront theme for Tebex" width="100%">
+</p>
+
 # Tebex Storefront Theme
 
 A customizable storefront theme for [Tebex](https://tebex.io) stores, built on Next.js 16 (App Router) and Tailwind v4. It renders your store's categories and packages from the [Tebex Headless API](https://docs.tebex.io/developers/headless-api/overview) — browse, search, add to basket, apply coupons/gift cards/creator codes, check out, sign in, and gift a package to another player. It's meant to be forked and reskinned per store, not used as a multi-tenant product.
