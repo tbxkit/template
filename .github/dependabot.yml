@@ -9,7 +9,7 @@ updates:
       # @types/node must match the Node the repo runs on (22, see ci.yml).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # jsdom 30 needs Node ^22.22.2, but engines allows >=20.9.0.
+      # jsdom (dev/test only) needs Node ^22.22.2, but engines allows >=20.9.0 at runtime.
       - dependency-name: "jsdom"
         update-types: ["version-update:semver-major"]
     groups:

@@ -148,7 +148,7 @@ Required env vars, wherever you deploy: `TEBEX_PUBLIC_TOKEN` (needed at **build*
 
 ### Node.js
 
-Node 20.9+ (see `package.json` `engines`; `.nvmrc` pins the dev/CI/Docker version). Any Next.js host works as usual — see the [Next.js deployment docs](https://nextjs.org/docs/app/building-your-application/deploying); the [Vercel Platform](https://vercel.com/new) is the path of least resistance and needs no `next.config.ts` changes.
+Node 20.9+ to build and run the site. Developing and running the tests (`npm test`) needs Node 22.22+, because the test-only `jsdom` requires it (see `package.json` `engines`; `.nvmrc` pins the dev/CI/Docker version). Any Next.js host works as usual — see the [Next.js deployment docs](https://nextjs.org/docs/app/building-your-application/deploying); the [Vercel Platform](https://vercel.com/new) is the path of least resistance and needs no `next.config.ts` changes.
 
 ```bash
 npm run build
