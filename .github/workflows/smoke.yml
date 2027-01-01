@@ -1,0 +1,45 @@
+name: Live site
+
+# Opens a few pages after each production deploy, and opens an issue if one of
+# them fails. Roll back from the Vercel dashboard or revert the merge.
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  smoke:
+    if: >-
+      github.repository == 'tbxkit/template' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment_status.environment == 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open the live site
+        env:
+          SITE: https://project-tjc6e.vercel.app
+        run: |
+          for path in / /cart /sitemap.xml /robots.txt; do
+            echo "$path"
+            curl --fail --silent --show-error --location --max-time 20 \
+              --retry 4 --retry-delay 10 --retry-all-errors \
+              --output /dev/null "$SITE$path"
+          done
+
+      - name: Open an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: The live site is broken
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq length)
+          if [ "$open" = 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" \
+              --body "A page failed to load after deploying ${GITHUB_SHA}. See $RUN. Roll back in Vercel or revert the merge, then close this issue."
+          fi
