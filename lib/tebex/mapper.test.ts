@@ -1316,15 +1316,18 @@ describe("mapPackage — adversarial input", () => {
     ["a number", 20261231],
     ["an object", {}],
     ["an array", []],
-  ])("falls back to null for an expiration_date that is %s", (_label, value) => {
-    const result = mapPackage(
-      buildRawPackage({
-        expiration_date: value as unknown as RawPackage["expiration_date"],
-      }),
-    );
+  ])(
+    "falls back to null for an expiration_date that is %s",
+    (_label, value) => {
+      const result = mapPackage(
+        buildRawPackage({
+          expiration_date: value as unknown as RawPackage["expiration_date"],
+        }),
+      );
 
-    expect(result.expiration_date).toBeNull();
-  });
+      expect(result.expiration_date).toBeNull();
+    },
+  );
 
   it("ignores unknown extra properties", () => {
     const result = mapPackage({
@@ -1389,11 +1392,12 @@ describe("domain invariants under hostile input", () => {
     {} as RawPackage,
   ];
 
-  it.each(
-    hostilePackageFixtures.map((fixture, index) => [index, fixture]),
-  )("mapPackage fixture #%s always satisfies Package invariants", (_index, fixture) => {
-    assertPackageInvariants(mapPackage(fixture as RawPackage));
-  });
+  it.each(hostilePackageFixtures.map((fixture, index) => [index, fixture]))(
+    "mapPackage fixture #%s always satisfies Package invariants",
+    (_index, fixture) => {
+      assertPackageInvariants(mapPackage(fixture as RawPackage));
+    },
+  );
 
   const hostileCategoryFixtures: RawCategory[] = [
     buildRawCategory(),
@@ -1406,11 +1410,12 @@ describe("domain invariants under hostile input", () => {
     {} as RawCategory,
   ];
 
-  it.each(
-    hostileCategoryFixtures.map((fixture, index) => [index, fixture]),
-  )("mapCategory fixture #%s always satisfies Category invariants", (_index, fixture) => {
-    assertCategoryInvariants(mapCategory(fixture as RawCategory));
-  });
+  it.each(hostileCategoryFixtures.map((fixture, index) => [index, fixture]))(
+    "mapCategory fixture #%s always satisfies Category invariants",
+    (_index, fixture) => {
+      assertCategoryInvariants(mapCategory(fixture as RawCategory));
+    },
+  );
 
   const hostileWebstoreFixtures: RawWebstore[] = [
     buildRawWebstore(),
@@ -1418,11 +1423,12 @@ describe("domain invariants under hostile input", () => {
     {} as RawWebstore,
   ];
 
-  it.each(
-    hostileWebstoreFixtures.map((fixture, index) => [index, fixture]),
-  )("mapWebstore fixture #%s always satisfies Webstore invariants", (_index, fixture) => {
-    assertWebstoreInvariants(mapWebstore(fixture as RawWebstore));
-  });
+  it.each(hostileWebstoreFixtures.map((fixture, index) => [index, fixture]))(
+    "mapWebstore fixture #%s always satisfies Webstore invariants",
+    (_index, fixture) => {
+      assertWebstoreInvariants(mapWebstore(fixture as RawWebstore));
+    },
+  );
 
   const hostileBasketFixtures: RawBasket[] = [
     buildRawBasket(),
@@ -1438,11 +1444,12 @@ describe("domain invariants under hostile input", () => {
     {} as RawBasket,
   ];
 
-  it.each(
-    hostileBasketFixtures.map((fixture, index) => [index, fixture]),
-  )("mapBasket fixture #%s always satisfies Basket invariants", (_index, fixture) => {
-    assertBasketInvariants(mapBasket(fixture as RawBasket));
-  });
+  it.each(hostileBasketFixtures.map((fixture, index) => [index, fixture]))(
+    "mapBasket fixture #%s always satisfies Basket invariants",
+    (_index, fixture) => {
+      assertBasketInvariants(mapBasket(fixture as RawBasket));
+    },
+  );
 });
 
 describe("randomized resilience", () => {

@@ -16,7 +16,7 @@ Read **Core Philosophy** once, in full, before making any structural decision. A
 
 Every rule in this document appears exactly once. Where a later section depends on an earlier rule, it references that section by name instead of restating the rule. If the same guidance appears stated two different ways in two places, that is a defect in this document, not two independent rules — fix the document, don't pick whichever version is more convenient.
 
-Where this document names a specific behavior of Next.js as a limitation ("the framework doesn't support X"), it also names the Next.js version that claim was verified against (see **Framework Rules** → *Framework-version-scoped claims*). Treat such a claim as scoped to that version, not as a permanent architectural fact.
+Where this document names a specific behavior of Next.js as a limitation ("the framework doesn't support X"), it also names the Next.js version that claim was verified against (see **Framework Rules** → _Framework-version-scoped claims_). Treat such a claim as scoped to that version, not as a permanent architectural fact.
 
 # Project Overview
 
@@ -34,13 +34,13 @@ The current release covers browsing (categories, packages, package detail, searc
 - **Layout component** — provides page structure without representing a Tebex concept itself (`Header`, `Footer`, `Breadcrumbs`).
 - **Infrastructure component** — provides a cross-cutting capability required by React, Next.js, accessibility, security, correctness, or testability, not by the storefront's business domain (`ToastProvider`, `TebexHtml`).
 
-A component whose name and behavior are purely about visual styling — a generic `Card`, `Box`, `Stack`, `Button` with a `variant` prop, an `Input` wrapper, a `FormField` — does not belong in this codebase, in any of the three categories above. If a component's own justification for existing is "several things look the same," that is not sufficient justification; see **Architectural Rules** → *Reuse and duplication*.
+A component whose name and behavior are purely about visual styling — a generic `Card`, `Box`, `Stack`, `Button` with a `variant` prop, an `Input` wrapper, a `FormField` — does not belong in this codebase, in any of the three categories above. If a component's own justification for existing is "several things look the same," that is not sufficient justification; see **Architectural Rules** → _Reuse and duplication_.
 
 **A component parameterized by a Tebex domain value that encodes a business rule is a domain component, even if it renders as something small and badge-shaped.** `PackageBadge` takes a `PackageType` and maps it to a label the store defines the meaning of; `PackagePrice` takes pricing fields and applies the store's own definition of "on sale." Neither is a generic `Badge`/`Price` primitive wearing a domain name — the distinguishing test is whether the component encodes a rule the store owner would recognize as theirs, not whether it happens to be small or reusable.
 
 **Similar appearance is not architectural coupling, and similar naming is not either.** `PackageCard` and a category tile can look alike without being the same component — a redesign of one has no obligation to touch the other. The same applies to names: a future `OrderStatusBadge` sharing a naming pattern with `PackageBadge` is not, on that basis alone, a signal to generalize either one into a shared `Badge`. Coupling is established by a shared business rule (see below), never by resemblance in appearance or name.
 
-**Duplication is acceptable when concepts differ, and unacceptable when a business rule is the same in both places.** See **Architectural Rules** → *Reuse and duplication* for the operational test.
+**Duplication is acceptable when concepts differ, and unacceptable when a business rule is the same in both places.** See **Architectural Rules** → _Reuse and duplication_ for the operational test.
 
 **Infrastructure abstractions are justified only when required by React, Next.js, accessibility, security, correctness, or testability.** Testability is listed as its own category deliberately, not folded silently into "correctness": a component made robust to being rendered outside its normal context for a test (e.g. `useToast`'s no-op fallback outside a `ToastProvider`) is also made robust to that happening by mistake in production — the two are the same guarantee, viewed from two different moments.
 
@@ -141,7 +141,7 @@ Considering useEffect?
    └─ Yes → useEffect is appropriate.
 ```
 
-See Framework Rules → *`useEffect`* for the worked examples this test is checked against.
+See Framework Rules → _`useEffect`_ for the worked examples this test is checked against.
 
 ## Does this need a Route Handler or middleware?
 
@@ -178,7 +178,7 @@ A feature that seems to need client-side fetching is first checked against wheth
 
 Domain types (`lib/tebex/types.ts`) are deliberately not a mirror of the generated schema. The generated types describe everything the Headless API can return (tiers, dynamic packages, sidebar modules, creator metadata, ...); `types.ts` describes only what this storefront currently renders — `Coupon`/`GiftCard`, for instance, are each modeled with only the one field (`code`/`card_number`) this app actually displays, not the fuller shape Tebex's schema allows. Add a field when a component needs it, not because Tebex exposes it.
 
-Every domain type has exactly one `map*` function in `lib/tebex/mapper.ts` normalizing the generated schema shape into it. See Tebex Integration → *Data flow* for the full contract those functions guarantee.
+Every domain type has exactly one `map*` function in `lib/tebex/mapper.ts` normalizing the generated schema shape into it. See Tebex Integration → _Data flow_ for the full contract those functions guarantee.
 
 # Framework Rules
 
@@ -212,7 +212,7 @@ Route params and layout props use Next 16's generated helpers (`PageProps<"/cate
 
 **Streaming trade-off.** `/category/[id]` and `/package/[id]` stream behind `loading.tsx`, so Next.js sends response headers (status `200`) before `notFound()` can run — an invalid ID responds with HTTP `200` and the not-found UI arrives via the stream rather than as a `404` status. The correct content still renders; this is standard Next.js streaming behavior, not a bug to work around by removing the Suspense boundary.
 
-**Dynamic-rendering trade-off (verified against Next.js 16).** `app/layout.tsx` calls `getCurrentBasket()` to show the header's basket count and auth state, reading a cookie via `cookies()` — a request-time API. Since `layout.tsx` wraps every page route, this opts every page into dynamic, server-rendered-per-request behavior. The metadata file-convention routes are unaffected and stay static, since they don't render through `RootLayout`/`<Header>`. See *Framework-version-scoped claims* below before treating this as permanent.
+**Dynamic-rendering trade-off (verified against Next.js 16).** `app/layout.tsx` calls `getCurrentBasket()` to show the header's basket count and auth state, reading a cookie via `cookies()` — a request-time API. Since `layout.tsx` wraps every page route, this opts every page into dynamic, server-rendered-per-request behavior. The metadata file-convention routes are unaffected and stay static, since they don't render through `RootLayout`/`<Header>`. See _Framework-version-scoped claims_ below before treating this as permanent.
 
 **Non-catalog routes are `noindex`, not just absent from the sitemap.** `/cart`, `/login`, `/account`, and `/search` each set `robots: { index: false }` in their own `metadata` — category/package pages stay indexable. `app/robots.ts` stays a blanket `allow: "/"` rather than mirroring this with `disallow` rules: combining a robots.txt disallow with a page's own `noindex` is counterproductive per Google's own guidance, since a disallowed page can never be crawled far enough to see the `noindex` tag telling it to drop out of results. Give any new non-catalog route the same `robots: { index: false }` treatment.
 
@@ -242,12 +242,12 @@ A new catalog-shaped read defaults to the existing 300s cache window; a new visi
 
 ## Basket session & Server Actions
 
-A visitor's basket identity lives in an HTTP-only cookie, not a client-side store — see `lib/tebex/session.ts`. It's split into two functions rather than one "get or create" helper because Next.js only allows *setting* a cookie from a Server Action or Route Handler, never during Server Component render:
+A visitor's basket identity lives in an HTTP-only cookie, not a client-side store — see `lib/tebex/session.ts`. It's split into two functions rather than one "get or create" helper because Next.js only allows _setting_ a cookie from a Server Action or Route Handler, never during Server Component render:
 
 - `getCurrentBasket()` — read-only. Safe from Server Components, layouts, and Server Actions. Returns `null` rather than creating anything.
 - `ensureBasket()` — read-or-create. Only callable from a Server Action. Call this first in any basket mutation to guarantee a valid basket before acting on it. Attaches a known username to a newly-created basket if one is already on file.
 
-The same file also holds the visitor's **auth** identity, in a separate cookie from the basket one — necessarily separate, because a username-auth store's basket has to be *created* with a `username` already attached (there's no endpoint to add one afterward), so the username has to be capturable before any basket exists:
+The same file also holds the visitor's **auth** identity, in a separate cookie from the basket one — necessarily separate, because a username-auth store's basket has to be _created_ with a `username` already attached (there's no endpoint to add one afterward), so the username has to be capturable before any basket exists:
 
 - `getCurrentUsername()` / `setCurrentUsername(username)` — the pre-basket cookie signal, read-only / Server-Action-only respectively.
 - `getEffectiveUsername()` — read-only; the one signal to use for "is this visitor logged in," anywhere. Prefers `basket.username` (authoritative once a basket exists, since it's fixed at creation) and falls back to the pre-basket cookie. Don't call `getCurrentBasket()` again where a basket is already in hand for another reason — Next.js's request memoization can't dedupe a `cache: "no-store"` fetch the way it would a cacheable one.
@@ -271,7 +271,7 @@ On `payment:complete`, it clears the basket session (a spent basket's identity c
 
 A store's login method is determined by `Webstore.supports_usernames` — confirmed to gate every package add, not just tiered categories/gifting: `POST /baskets/{ident}/packages` 422s with "User must login..." until the basket was created with a `username`. `app/login/page.tsx` renders one of two UIs based on that flag: a plain username form (`components/auth/login-form.tsx`, no password — Tebex validates/creates the identity itself) for username-auth stores, or external-provider redirect links for stores that use an OAuth-style provider instead — plain `<a href>` elements, no client code, since a full-page redirect needs none. `app/login/safe-redirect.ts`'s `isSafeRedirectPath` guards the `?next=` return-path query param against open-redirect abuse (a relative, same-origin path with no backslash — browsers resolve `\` as `/` for special schemes, so a bare `//`/`://` check alone isn't sufficient).
 
-Gifting needs no separate username-to-identity resolution step: an extra `target_username` or `target_username_id` field submitted alongside `package_id`/`quantity` on the *same* add-to-basket call, which Tebex resolves server-side. `target_username_id` (a platform ID) is the field for standard stores; `target_username` (a plain username, what this app sends today) is required instead for Bedrock/Geyser stores — see `lib/tebex/API_QUIRKS.md` for why the platform-ID path exists in the data layer but isn't wired to any UI input (no live Bedrock/Geyser store to verify the trigger condition against). The gift option in `AddToBasketButton` is gated on both `Webstore.supports_gifting` and the package's own `disable_gifting` — `supports_gifting` is a client-side courtesy honoring the store owner's dashboard setting, not something the Headless API enforces itself. Gifting always requires the giver to be logged in, gated the same way as a username-auth store's ordinary add-to-basket, regardless of whether the store requires login for non-gift purchases.
+Gifting needs no separate username-to-identity resolution step: an extra `target_username` or `target_username_id` field submitted alongside `package_id`/`quantity` on the _same_ add-to-basket call, which Tebex resolves server-side. `target_username_id` (a platform ID) is the field for standard stores; `target_username` (a plain username, what this app sends today) is required instead for Bedrock/Geyser stores — see `lib/tebex/API_QUIRKS.md` for why the platform-ID path exists in the data layer but isn't wired to any UI input (no live Bedrock/Geyser store to verify the trigger condition against). The gift option in `AddToBasketButton` is gated on both `Webstore.supports_gifting` and the package's own `disable_gifting` — `supports_gifting` is a client-side courtesy honoring the store owner's dashboard setting, not something the Headless API enforces itself. Gifting always requires the giver to be logged in, gated the same way as a username-auth store's ordinary add-to-basket, regardless of whether the store requires login for non-gift purchases.
 
 A Minecraft-platform store additionally shows a player avatar (`components/player-avatar.tsx`) sourced from a third-party head-render service, keyed off `Webstore.platform_type`. Steam and FiveM avatars aren't implemented: Steam requires a server-held Web API key to resolve a profile image, and FiveM has no equivalent per-player image source — extending either is new infrastructure, not a copy of the Minecraft case, and follows Exception Process the same as any other feature needing a capability this app doesn't currently have.
 

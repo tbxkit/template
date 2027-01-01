@@ -210,20 +210,23 @@ describe("PackagePrice — currency handling", () => {
     ["EUR", 19.99],
     ["USD", 19.99],
     ["GBP", 19.99],
-  ])("formats %s without crashing and shows the expected value", (currency, amount) => {
-    render(
-      <PackagePrice
-        {...defaultProps}
-        basePrice={amount}
-        totalPrice={amount}
-        currency={currency}
-      />,
-    );
+  ])(
+    "formats %s without crashing and shows the expected value",
+    (currency, amount) => {
+      render(
+        <PackagePrice
+          {...defaultProps}
+          basePrice={amount}
+          totalPrice={amount}
+          currency={currency}
+        />,
+      );
 
-    expect(
-      screen.getByText(priceMatcher(amount, currency)),
-    ).toBeInTheDocument();
-  });
+      expect(
+        screen.getByText(priceMatcher(amount, currency)),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("formats JPY with no decimal places", () => {
     render(

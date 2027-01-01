@@ -54,7 +54,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         // ARIA role isn't reliably exposed in the real accessibility tree
         // despite the spec — a role query that finds it in this component's
         // own jsdom-based tests silently found nothing in a real browser.
-        // biome-ignore lint/a11y/useSemanticElements: <output> is the suggested element, but doesn't reliably carry the implied role in real Chromium — see comment above
         <div
           role="status"
           aria-live={toast.tone === "error" ? "assertive" : "polite"}

@@ -12,7 +12,7 @@ issue or PR. Please include repro steps and affected versions.
 This is a storefront template. The security-relevant surface is small by
 design:
 
-- **`TEBEX_PUBLIC_TOKEN`** is Tebex's *public*, storefront-scoped token. It is
+- **`TEBEX_PUBLIC_TOKEN`** is Tebex's _public_, storefront-scoped token. It is
   meant to be used server-side and is not a secret in the way a password or an
   API secret key is — but it identifies your store's account, so keep it in
   `.env.local` / your host's env, not in a committed file. This app holds **no**

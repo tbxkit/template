@@ -23,7 +23,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Every route fetches live data from your Tebex account, so `TEBEX_PUBLIC_TOKEN` must be set for the app to render at all — there's no mock/offline mode.
 
-Keep your real token in `.env.local` (git-ignored via `.env*`). Don't put it in a committed `.env`, and don't paste it into a shared checkout — while it's a *public*, storefront-scoped token, it still identifies your store's account.
+Keep your real token in `.env.local` (git-ignored via `.env*`). Don't put it in a committed `.env`, and don't paste it into a shared checkout — while it's a _public_, storefront-scoped token, it still identifies your store's account.
 
 ## Make this yours
 
@@ -41,17 +41,17 @@ Store name, description, logo, and package/category content all come from your T
 
 ## Scripts
 
-| Command | Does |
-|---|---|
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build |
-| `npm run start` | Run a production build |
-| `npm run lint` | Biome check (lint + format check) |
-| `npm run format` | Biome format, writing fixes |
-| `npm run typecheck` | `next typegen` + `tsc --noEmit` (no Tebex token needed) |
-| `npm run test` | Run the unit test suite once |
-| `npm run test:watch` | Run the unit test suite in watch mode |
-| `npm run test:e2e` | Run the Playwright end-to-end suite (see Testing) |
+| Command                        | Does                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `npm run dev`                  | Start the dev server                                                 |
+| `npm run build`                | Production build                                                     |
+| `npm run start`                | Run a production build                                               |
+| `npm run lint`                 | Biome check (lint + format check)                                    |
+| `npm run format`               | Biome format, writing fixes                                          |
+| `npm run typecheck`            | `next typegen` + `tsc --noEmit` (no Tebex token needed)              |
+| `npm run test`                 | Run the unit test suite once                                         |
+| `npm run test:watch`           | Run the unit test suite in watch mode                                |
+| `npm run test:e2e`             | Run the Playwright end-to-end suite (see Testing)                    |
 | `npm run generate:tebex-types` | Regenerate `lib/tebex/generated/schema.ts` from Tebex's OpenAPI spec |
 
 ## Testing

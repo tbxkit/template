@@ -9,7 +9,7 @@ Context, `useEffect`, Route Handlers). It exists so two people arrive at the
 same decision from the same facts without re-litigating past PRs.
 
 Anything it prohibits has an **Exception Process** — agreed with a maintainer
-*before* the crossing code is written, not justified in a comment afterward.
+_before_ the crossing code is written, not justified in a comment afterward.
 
 ## Setup
 
@@ -21,11 +21,11 @@ npm run dev
 
 ## Before opening a PR
 
-| Command | Must be |
-|---|---|
-| `npm run lint` | clean (Biome — lint + format) |
+| Command             | Must be                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `npm run lint`      | clean (Biome — lint + format)                            |
 | `npm run typecheck` | clean (`next typegen` + `tsc --noEmit`; no token needed) |
-| `npm run test` | green (Vitest unit suite) |
+| `npm run test`      | green (Vitest unit suite)                                |
 
 CI runs the same three on every push and PR. `npm run format` applies Biome's
 fixes.

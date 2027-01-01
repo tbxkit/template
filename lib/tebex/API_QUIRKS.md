@@ -37,7 +37,7 @@ it actually matters when you're changing that code.
   The type list in `lib/tebex/types.ts` (`PackageVariableType`) is a
   best-corroborated guess from Tebex's dashboard docs, not a confirmed
   contract. See the doc comment above `PackageVariableType`.
-- **Coupon/gift card/creator code endpoints, unlike basket-packages, *are*
+- **Coupon/gift card/creator code endpoints, unlike basket-packages, _are_
   correctly account-scoped** as the generated schema declares — confirmed
   against a live store. They go through `tebexClient()`'s typed `POST`
   rather than `basketPackageRequest`'s bare-API-root workaround. All six
@@ -57,7 +57,7 @@ it actually matters when you're changing that code.
   endpoints) can independently return `422` with `"User must login before
   adding packages to basket"` for username-auth stores, unrelated to the
   promo-code endpoints above.
-- **A username-auth store's basket must be *created* with a `username`** —
+- **A username-auth store's basket must be _created_ with a `username`** —
   there's no endpoint to attach one afterward. Confirmed live: `POST
   /baskets {"username": "..."}` immediately populates `Basket.username`/
   `username_id`, and only then do package adds stop 422ing with "User must
@@ -76,7 +76,7 @@ it actually matters when you're changing that code.
 - **Gifting needs no separate resolution step or third-party proxy** —
   confirmed against Tebex's own docs (`guides/baskets/gifting-packages`)
   and a live gift add: include `target_username` or `target_username_id`
-  directly in the *same* add-to-basket request as `package_id`/`quantity`;
+  directly in the _same_ add-to-basket request as `package_id`/`quantity`;
   Tebex resolves it server-side. Neither field is declared in the generated
   schema's `addBasketPackage` requestBody (same gap as `variable_data`). An
   unresolvable target 422s with a specific `"User not found"`-style
@@ -84,7 +84,7 @@ it actually matters when you're changing that code.
   **Correction (previously stated backwards in this file):** per Tebex's
   docs, `target_username_id` — a platform identifier such as a Minecraft
   UUID or Steam ID — is the field for standard (e.g. Java Edition) stores;
-  `target_username` (a plain username) is the one *required instead* for
+  `target_username` (a plain username) is the one _required instead_ for
   Bedrock/Geyser stores, "due to differences in player IDs between
   Minecraft: Java Edition and Minecraft: Bedrock Edition." This project
   currently only sends `target_username` (a plain "Recipient's username"
