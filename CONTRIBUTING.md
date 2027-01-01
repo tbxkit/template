@@ -68,7 +68,7 @@ is up to date with `main`. Merging deploys the demo through Vercel.
 | When | What happens by itself | What is left for you |
 |---|---|---|
 | Weekly | Dependabot opens update PRs | Merge the green ones. For a red one, fix it on a branch or close it. Read the changelog before a major version |
-| Mondays | [Tebex schema sync](.github/workflows/tebex-schema-sync.yml) opens a PR if Tebex changed its API | Go through the checklist in the PR, then merge |
+| Mondays | [Tebex schema sync](.github/workflows/tebex-schema-sync.yml) opens an issue if Tebex changed its API, with the new types on a branch | Open the PR, go through the checklist in the issue, then merge |
 | After a merge | Vercel deploys, then [Live site](.github/workflows/smoke.yml) opens a few pages | If a page fails, it opens an issue. Use Instant Rollback in Vercel, then revert the merge |
 
 To release, write the notes and tag `main`:
