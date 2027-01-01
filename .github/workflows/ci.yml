@@ -55,3 +55,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
 
       - run: npm run test:e2e
+
+  # The app on the oldest Node that package.json "engines" allows. The other
+  # jobs run the newest Node 22, which can load ES modules with `require()`;
+  # older Node can't, so a server dependency that needs it breaks every page in
+  # production while everything else stays green. Keep the version in step
+  # with "engines".
+  min-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20.9.0
+          cache: npm
+
+      - run: npm ci
+
+      - run: ./scripts/serve-check.sh
