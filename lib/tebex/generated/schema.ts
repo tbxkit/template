@@ -117,6 +117,8 @@ export interface paths {
      * Add packages to a dynamic category for a basket.
      * @description Populates a dynamic category with custom packages for the given basket. Dynamic categories are created in the creator panel with the type `dynamic`, and are typically populated in response to a `basket.authenticated` webhook.
      *
+     *     Requires basic auth: the username is the webstore identifier and the password is the account's checkout API key.
+     *
      *     Once created, the packages can be fetched using the category endpoints with both `includePackages=1` and `basketIdent` provided.
      */
     put: operations["createDynamicPackage"];
@@ -280,7 +282,10 @@ export interface paths {
     };
     /**
      * Get package
-     * @description Gets a package from a webstore by its ID or slug.
+     * @description Gets a package from a webstore by its `ident` or numeric ID.
+     *
+     *     - Using `ident` is recommended, since it works for every package type. Send it back exactly as returned; don't build or parse it.
+     *     - `id` stays numeric for standard packages. For external packages `id` is synthetic, so always use `ident`.
      *
      *     Note: this endpoint does not support packages belonging to dynamic categories. Use the category endpoints with `includePackages=1` and `basketIdent` to fetch dynamic packages.
      */
@@ -506,7 +511,10 @@ export interface paths {
     put?: never;
     /**
      * Add package to basket
-     * @description Add a package with the given ID to the basket.
+     * @description Add a package to the basket by its `ident` or numeric ID.
+     *
+     *     - Using `ident` is recommended, since it works for every package type. It is required for external packages.
+     *     - Numeric IDs still work for standard packages.
      *
      *     To add a package belonging to a dynamic category, set `dynamic` to `true`. Without this property the API will treat the request as a normal package ID.
      */
@@ -528,7 +536,10 @@ export interface paths {
     put?: never;
     /**
      * Remove a package from a basket
-     * @description Remove the given package ID from the basket.
+     * @description Remove a package from the basket by its `ident` or numeric ID.
+     *
+     *     - Using `ident` is recommended, since it works for every package type. Send it back exactly as returned; don't build or parse it.
+     *     - Numeric IDs still work for standard packages.
      */
     post: operations["removeBasketPackage"];
     delete?: never;
@@ -548,6 +559,9 @@ export interface paths {
     /**
      * Update package quantity
      * @description Sets the quantity of the given item in the basket. The user must be logged in before the quantity can be changed.
+     *
+     *     - `{packageId}` accepts the package's `ident` or numeric ID. Using `ident` is recommended, since it works for every package type.
+     *     - Numeric IDs still work for standard packages.
      */
     put: operations["updatePackageQuantity"];
     post?: never;
@@ -589,6 +603,185 @@ export interface paths {
      * @description Retrieves the available sidebar modules configured for the store.
      */
     get: operations["getSidebar"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the webstore's active sales.
+     * @description Lists the store's currently active sales, in the same order as the control panel. No authentication is required.
+     *
+     *     - Only sales whose start/end window includes the current time are returned. Expired sales, future sales and Lighthouse sales are left out.
+     *     - Hidden packages and categories (disabled, removed, unpublished, or inside a disabled category) are left out of every array.
+     *     - If there are no active sales, `data` is an empty array.
+     */
+    get: operations["getSales"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/recent-payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the webstore's recent payments.
+     * @description Lists the store's most recent payments, newest first. This does not depend on the sidebar's Recent Payments module being configured.
+     *
+     *     Requires basic auth: the username is the webstore identifier and the password is the account's checkout API key.
+     *
+     *     - Free, manual, zero-price and incomplete payments are never included.
+     *     - Responses are cached for 10 minutes.
+     *     - If there are no payments, `data` is an empty array.
+     */
+    get: operations["getRecentPayments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/top-customers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the webstore's top customer.
+     * @description Gets the customer who spent the most in the given period. This does not depend on the sidebar's Top Customer module being configured.
+     *
+     *     Requires basic auth: the username is the webstore identifier and the password is the account's checkout API key.
+     *
+     *     - `total` is in the account's currency, net of tax, and matches the revenue statistics in the control panel.
+     *     - Free, manual, zero-price and incomplete payments are never counted.
+     *     - Responses are cached for 10 minutes.
+     *     - If there is no top customer for the period, `data` is null.
+     */
+    get: operations["getTopCustomer"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/community-goals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the webstore's community goals.
+     * @description Lists the store's community goals. This does not depend on the sidebar's Community Goal module being configured.
+     *
+     *     Requires basic auth: the username is the webstore identifier and the password is the account's checkout API key.
+     *
+     *     If there are no matching goals, `data` is an empty array.
+     */
+    get: operations["getCommunityGoals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/community-goals/{communityGoalId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a community goal.
+     * @description Gets a single community goal by its ID.
+     *
+     *     Requires basic auth: the username is the webstore identifier and the password is the account's checkout API key.
+     */
+    get: operations["getCommunityGoal"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/milestones/program": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the webstore's active Milestones program.
+     * @description Milestones is the store's loyalty program: players earn points when they buy, and each points threshold they reach (a milestone) opens up rewards.
+     *
+     *     Returns the store's active program with every milestone and its rewards. No authentication is required, so it can be shown to visitors who have not logged in.
+     *
+     *     - Milestones are sorted by `point_threshold`, lowest first.
+     *     - The earning fields and milestones are those of the configuration currently in effect. A change queued for the next period appears once that period starts.
+     *     - Rewards whose package has been removed or disabled are left out.
+     *     - If the store has no active program, this returns a 404.
+     */
+    get: operations["getMilestoneProgram"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/baskets/{basketIdent}/milestones/progress": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the basket player's Milestones progress.
+     * @description Returns where the basket's player stands in the current period of the store's active Milestones program: their points, the milestone they hold, the next one, and every reward sorted into available, claimed or locked.
+     *
+     *     - The player is taken from the basket, so the basket needs a player first: authenticate it with `getBasketAuthUrl`, or create it with `username_id` using basic auth. Without one this returns a 401.
+     *     - If the store has no active program, `data` is null.
+     *     - All figures cover the current period and start again at the program's `next_period_start`.
+     *     - A player with no purchases yet in the period is returned at 0 points.
+     *     - Every reward in `program.milestones` appears in exactly one of `available_rewards`, `claimed_rewards` or `locked_rewards`:
+     *       - `locked_rewards`: the reward's milestone has not been reached.
+     *       - `claimed_rewards`: an `exclusive` reward the player has already bought this period (or holds in this basket), or a `free` or `discount` reward whose discounted purchase has been completed this period. `unlocked` rewards are never claimed.
+     *       - `available_rewards`: every other reward on a reached milestone.
+     */
+    get: operations["getMilestoneProgress"];
     put?: never;
     post?: never;
     delete?: never;
@@ -653,6 +846,16 @@ export interface components {
        * @example 2023-05-25T09:49:37+00:00
        */
       created_at?: string;
+      /**
+       * @description True if the store's platform identifies customers by username.
+       * @example true
+       */
+      supports_usernames?: boolean;
+      /**
+       * @description True if packages can be gifted to another user.
+       * @example false
+       */
+      supports_gifting?: boolean;
     };
     /** @description Wrapped webstore information in a "data" object. */
     WebstoreResponse: {
@@ -809,6 +1012,8 @@ export interface components {
        */
       custom?: Record<string, never> | null;
       links?: components["schemas"]["BasketLinks"];
+      /** @description Only returned by `getBasket`, when the basket has a player and the store has an active Milestones program. */
+      milestone_summary?: components["schemas"]["BasketMilestoneSummary"];
     };
     BasketLinks: {
       /**
@@ -824,6 +1029,9 @@ export interface components {
     };
     CategoryResponse: {
       data?: components["schemas"]["Category"][];
+    };
+    SingleCategoryResponse: {
+      data?: components["schemas"]["Category"];
     };
     Category: {
       /** @example 2678660 */
@@ -876,8 +1084,14 @@ export interface components {
     PackageResponse: {
       data?: components["schemas"]["Package"][];
     };
+    SinglePackageResponse: {
+      data?: components["schemas"]["Package"];
+    };
     Package: {
-      /** @example 6276316 */
+      /**
+       * @description The package's numeric ID. For external packages this is synthetic; use `ident` instead.
+       * @example 6276316
+       */
       id?: number;
       /** @example test package 101 */
       name?: string;
@@ -946,6 +1160,40 @@ export interface components {
        * @example 2024-05-21T18:09:17+00:00
        */
       updated_at?: string;
+      /**
+       * @description The package's string identifier, returned on every package (standard, dynamic and external). Treat it as an opaque string: store it and send it back as-is to `getPackage` and `addBasketPackage`; don't build or parse it.
+       *
+       *     It has the form `{prefix}_{categoryId}_{id}`, where `prefix` is `pkg` (standard), `dyn` (dynamic, numeric id) or `ext` (external, e.g. `ext_10_{asset-uuid}` for INTRACT, with the provider's identifier URL-encoded).
+       * @example pkg_12_456
+       */
+      ident?: string;
+      /**
+       * @description The package's state in the store's Milestones program for the requesting player. Null when the package is not a reward in the active program (or there is no active program). Not returned on dynamic or external packages.
+       *
+       *     - `locked`: the player has not reached the reward's milestone. A locked `exclusive` or `unlocked` reward can't be added to the basket; a locked `free` or `discount` reward can, at its regular price.
+       *     - `available`: the milestone is reached and the reward can be used.
+       *     - `claimed`: an `exclusive` reward already bought this period or held in this basket (can't be added again), or a `free` or `discount` reward whose discounted purchase is complete this period (can be added again at its regular price).
+       *
+       *     Without an authenticated basket the player is treated as having no milestones.
+       * @example null
+       * @enum {null|string}
+       */
+      milestone_status?: "locked" | "available" | "claimed" | null;
+      /**
+       * @deprecated
+       * @description Deprecated alias of `milestone_status`, always the same value. Use `milestone_status`.
+       * @example null
+       * @enum {null|string}
+       */
+      vip_status?: "locked" | "available" | "claimed" | null;
+      /**
+       * @description Whether the player can buy this package. Only returned when it has been worked out: when the request sets `purchasability=true` together with `basketIdent`, or when a Milestones reward blocks the package.
+       *
+       *     - False for a locked or claimed `exclusive` reward and a locked `unlocked` reward.
+       *     - With `purchasability=true`, also false for any other package whose `milestone_status` is `locked` or `claimed`, and (for an authenticated basket) when the player's purchase limits rule it out.
+       * @example true
+       */
+      purchasable?: boolean;
     };
     /** @description A package within an existing basket. */
     BasketPackage: {
@@ -980,6 +1228,11 @@ export interface components {
       type?: "single" | "subscription";
       /** @description An array of payment destination objects describing how the purchase should be split between multiple wallets. **Only available with pre-agreement from Tebex.** */
       revenue_share?: components["schemas"]["RevenueShare"][];
+      /**
+       * @description Whether this package is a recurring (subscription) purchase.
+       * @example false
+       */
+      is_recurring?: boolean;
     };
     RevenueShare: {
       /** @example some_wallet_reference */
@@ -1066,12 +1319,17 @@ export interface components {
     };
     DynamicPackagesRequest: {
       /**
+       * @description The basket's ident. Use the same value as the `basketIdent` path parameter.
+       * @example dvcbln-d7f6355161726d63e6dbe235ca25d2641184295b
+       */
+      basket_id: string;
+      /**
        * @description The username of the authenticated customer the packages are being created for.
        * @example TestUser
        */
       username: string;
       /**
-       * @description The ID of the dynamic category to populate.
+       * @description The ID of the dynamic category to populate. Must be a category of type `dynamic`.
        * @example 1234
        */
       category_id: number;
@@ -1105,7 +1363,7 @@ export interface components {
       };
     };
     DynamicPackagesResponse: {
-      /** @example Dynamic packages created successfully. */
+      /** @example Dynamic packages updated successfully. */
       message?: string;
     };
     ModulesResponse: {
@@ -1334,6 +1592,411 @@ export interface components {
       /** @description Optional, present depending on module configuration. */
       times_achieved?: null | number;
     };
+    SalesResponse: {
+      /** @description Active sales, in control panel order. Empty when there are none. */
+      data: components["schemas"]["Sale"][];
+    };
+    Sale: {
+      /** @example 14 */
+      id: number;
+      /** @example Summer Sale */
+      name: string;
+      /**
+       * Format: date-time
+       * @description Start of the sale, ISO 8601 in UTC.
+       * @example 2026-10-04T13:59:09+00:00
+       */
+      starts_at: string;
+      /**
+       * Format: date-time
+       * @description End of the sale, ISO 8601 in UTC.
+       * @example 2026-10-19T13:59:09+00:00
+       */
+      ends_at: string;
+      discount: components["schemas"]["SaleDiscount"];
+      applies_to: components["schemas"]["SaleAppliesTo"];
+      /** @description Conditions a customer must meet for the sale to apply. Empty when the sale has none. `minimum_basket_value` can appear alongside `purchased_packages` or `lifetime_spend`. */
+      requirements: components["schemas"]["SaleRequirement"][];
+    };
+    SaleDiscount: {
+      /**
+       * @example percentage
+       * @enum {string}
+       */
+      type: "percentage" | "amount" | "commands";
+      /**
+       * @description Set only when `type` is `percentage`, otherwise null.
+       * @example 20
+       */
+      percentage: null | number;
+      /**
+       * @description Set only when `type` is `amount`, otherwise null.
+       * @example null
+       */
+      amount: null | number;
+      /**
+       * @description The store currency.
+       * @example USD
+       */
+      currency: string;
+    };
+    /** @description What the sale applies to. Only the array matching `type` is filled; the others are empty. When `type` is `all`, only `excluded_packages` may be filled. */
+    SaleAppliesTo: {
+      /**
+       * @example all
+       * @enum {string}
+       */
+      type: "all" | "package" | "category" | "variable_option";
+      /** @description Filled when `type` is `package`. */
+      packages: components["schemas"]["SaleReference"][];
+      /** @description Filled when `type` is `category`. */
+      categories: components["schemas"]["SaleReference"][];
+      /** @description Filled when `type` is `variable_option`. */
+      variable_options: components["schemas"]["SaleReference"][];
+      /** @description Packages excluded from the sale. Filled only when `type` is `all`. */
+      excluded_packages: components["schemas"]["SaleReference"][];
+    };
+    /** @description A package, category or variable option referenced by a sale. */
+    SaleReference: {
+      /** @example 28 */
+      id: number;
+      /** @example GIFTCARD */
+      name: string;
+    };
+    /**
+     * @description A condition for the sale. Fields present depend on `type`:
+     *     - `purchased_packages`: `packages` and `match` (always `all`). `packages` is empty if every required package is hidden.
+     *     - `lifetime_spend`: `amount` and `currency`.
+     *     - `minimum_basket_value`: `amount` and `currency`.
+     */
+    SaleRequirement: {
+      /**
+       * @description The type of requirement for the sale. Additional requirement types may be added later. Clients must ignore requirement types they do not know.
+       * @example lifetime_spend
+       * @enum {string}
+       */
+      type: "purchased_packages" | "lifetime_spend" | "minimum_basket_value";
+      /** @description Packages the customer must have purchased. Present for `purchased_packages`. */
+      packages?: components["schemas"]["SaleReference"][];
+      /**
+       * @description Present for `purchased_packages`. Always `all`.
+       * @enum {string}
+       */
+      match?: "all";
+      /**
+       * @description Present for `lifetime_spend` and `minimum_basket_value`.
+       * @example 50
+       */
+      amount?: number;
+      /**
+       * @description Present for `lifetime_spend` and `minimum_basket_value`. The store currency.
+       * @example USD
+       */
+      currency?: string;
+    };
+    RecentPaymentsResponse: {
+      /** @description Recent payments, newest first. Empty when there are none. */
+      data: components["schemas"]["RecentPaymentEntry"][];
+    };
+    RecentPaymentEntry: {
+      /** @example 2728 */
+      id: number;
+      /** @example 12345 */
+      username: string;
+      /** @example 6379162 */
+      username_id: string;
+      /**
+       * Format: uri
+       * @example https://avatars.discourse-cdn.com/v4/letter/1/ec9cab/256.png
+       */
+      avatar_url: string;
+      /**
+       * @description The first package on the payment. If the payment holds more, it is suffixed, e.g. "+ 1 more".
+       * @example This is another package + 1 more
+       */
+      package_name: string;
+      /**
+       * Format: date-time
+       * @example 2026-09-17T07:15:49+00:00
+       */
+      created_at: string;
+      /** @example 2.99 */
+      price: number;
+      /** @example USD */
+      currency: string;
+    };
+    TopCustomerResponse: {
+      /** @description The top customer, or null when there is none for the period. */
+      data: null | components["schemas"]["TopCustomer"];
+    };
+    TopCustomer: {
+      /** @example George_Peel */
+      username: string;
+      /** @example 15413447 */
+      username_id: string;
+      /**
+       * Format: uri
+       * @example https://forum.cfx.re/user_avatar/forum.cfx.re/george_peel/256/4582854_2.png
+       */
+      avatar_url: string;
+      /**
+       * @description Amount spent in the period, in the account's currency, net of tax.
+       * @example 21.99
+       */
+      total: number;
+      /** @example USD */
+      currency: string;
+      /**
+       * @description The period requested.
+       * @example monthly
+       * @enum {string}
+       */
+      period: "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "none";
+    };
+    CommunityGoalsResponse: {
+      /** @description Community goals. Empty when none match. */
+      data: components["schemas"]["CommunityGoal"][];
+    };
+    CommunityGoalResponse: {
+      data: components["schemas"]["CommunityGoal"];
+    };
+    CommunityGoal: {
+      /** @example 1 */
+      id: number;
+      /** @example New Server */
+      name: string;
+      /** @example Fund a second server */
+      description: string;
+      /**
+       * Format: uri
+       * @example null
+       */
+      image_url: null | string;
+      /**
+       * @description The goal amount, in `currency`.
+       * @example 1000
+       */
+      target: number;
+      /**
+       * @description The amount raised so far, in `currency`.
+       * @example 630
+       */
+      current: number;
+      /**
+       * @description The account currency.
+       * @example USD
+       */
+      currency: string;
+      /** @example 63 */
+      percentage: number;
+      /** @example false */
+      repeatable: boolean;
+      /** @example 0 */
+      times_achieved: number;
+      /**
+       * Format: date-time
+       * @example null
+       */
+      last_achieved: null | string;
+      /**
+       * @example active
+       * @enum {string}
+       */
+      status: "active" | "completed" | "disabled";
+      /**
+       * Format: date-time
+       * @example 2026-09-17T11:44:46+00:00
+       */
+      created_at: string;
+      /**
+       * Format: date-time
+       * @example 2026-09-17T11:44:46+00:00
+       */
+      updated_at: string;
+    };
+    MilestoneProgramResponse: {
+      data: components["schemas"]["MilestoneProgram"];
+    };
+    /** @description A store's Milestones (loyalty) program. */
+    MilestoneProgram: {
+      /** @example 181 */
+      id: number;
+      /** @example Loyalty Rewards */
+      name: string;
+      /** @example Earn points on every purchase and unlock rewards. */
+      description: null | string;
+      /**
+       * @description What the store calls its points, for display.
+       * @example Points
+       */
+      point_term: string;
+      /**
+       * @description Points earned per unit of the store's currency spent. Null only if the program has no configuration in effect yet.
+       * @example 10
+       */
+      base_earning_rate: null | number;
+      /**
+       * @description Whether free packages earn points. Null only if the program has no configuration in effect yet.
+       * @example false
+       */
+      include_free_packages: null | boolean;
+      /**
+       * @description Points earned for each free package when `include_free_packages` is true. Null only if the program has no configuration in effect yet.
+       * @example 0
+       */
+      free_package_points: null | number;
+      /**
+       * Format: date-time
+       * @description When the program starts. Null means it has no start date.
+       * @example 2026-11-01T00:00:00+00:00
+       */
+      start_time: null | string;
+      /**
+       * Format: date-time
+       * @description When the program ends. Null means it has no end date.
+       * @example null
+       */
+      expire_time: null | string;
+      /**
+       * @description The program's status. Always `active` on these endpoints, which only return the active program.
+       * @example active
+       * @enum {string}
+       */
+      status: "draft" | "active" | "stopped";
+      /**
+       * @description How often points reset. Null for a one-off campaign that ends at the end of its month instead of rolling over.
+       * @example monthly
+       * @enum {null|string}
+       */
+      rolling_period: "monthly" | "annually" | null;
+      /**
+       * Format: date-time
+       * @description Start of the current period (UTC). Points and claims count from here. This can be partway through a month if the store reset points.
+       * @example 2026-11-01T00:00:00+00:00
+       */
+      current_period_start: string;
+      /**
+       * Format: date-time
+       * @description When points next reset (UTC). Null when `rolling_period` is null.
+       * @example 2026-12-01T00:00:00+00:00
+       */
+      next_period_start: null | string;
+      /** @description The program's milestones, sorted by `point_threshold`, lowest first. Empty if the program has no configuration in effect yet. */
+      milestones: components["schemas"]["Milestone"][];
+    };
+    /** @description A points threshold in a Milestones program and the rewards it opens up. */
+    Milestone: {
+      /** @example 13 */
+      id: number;
+      /** @example Silver */
+      name: string;
+      /**
+       * Format: uri
+       * @example null
+       */
+      image_url: null | string;
+      /**
+       * @description Points needed in the current period to reach this milestone.
+       * @example 500
+       */
+      point_threshold: number;
+      /** @description Rewards for reaching this milestone. Rewards whose package has been removed or disabled are left out. */
+      rewards: components["schemas"]["MilestoneReward"][];
+    };
+    /** @description A package reward on a milestone. */
+    MilestoneReward: {
+      /** @example 56 */
+      id: number;
+      /**
+       * @description The milestone this reward belongs to.
+       * @example 13
+       */
+      milestone_id: number;
+      /**
+       * @description The numeric ID of the rewarded package.
+       * @example 101
+       */
+      package_id: number;
+      /**
+       * @description What reaching the milestone gives the player:
+       *
+       *     - `free`: the package is free, once per period.
+       *     - `unlocked`: the package can only be bought once the milestone is reached.
+       *     - `exclusive`: the package can only be bought once the milestone is reached, and only once per period.
+       *     - `discount`: a partial discount of `discount_percentage`, once per period. Can't be set up in the control panel; only returned for older rewards.
+       * @example unlocked
+       * @enum {string}
+       */
+      type: "free" | "unlocked" | "exclusive" | "discount";
+      /**
+       * @description The discount on the package, as a percentage. 100 for `free`, the discount for `discount`, null for `unlocked` and `exclusive`.
+       * @example null
+       */
+      discount_percentage: null | number;
+    };
+    MilestoneProgressResponse: {
+      /** @description The player's progress, or null when the store has no active program. */
+      data: null | components["schemas"]["MilestoneProgress"];
+    };
+    /** @description A player's progress in the current period of the store's Milestones program. */
+    MilestoneProgress: {
+      program: components["schemas"]["MilestoneProgram"];
+      /**
+       * @description The platform ID of the basket's authenticated player.
+       * @example 76561198000000000
+       */
+      username_id: string;
+      /** @description The milestone the player holds. Null if they have not reached any. */
+      current_milestone: null | components["schemas"]["Milestone"];
+      /** @description The lowest milestone with a `point_threshold` above `point_balance`. Null if the player has reached the highest one. */
+      next_milestone: null | components["schemas"]["Milestone"];
+      /**
+       * @description Points earned in the current period.
+       * @example 620
+       */
+      point_balance: number;
+      /**
+       * @description Points still needed to reach `next_milestone`. Null when `next_milestone` is null.
+       * @example 880
+       */
+      points_to_next_milestone: null | number;
+      /** @description Rewards on reached milestones that the player can still use this period. */
+      available_rewards: components["schemas"]["MilestoneReward"][];
+      /** @description Rewards already used this period. An `exclusive` reward counts once bought, or while held in this basket. A `free` or `discount` reward counts once its purchase is complete. */
+      claimed_rewards: components["schemas"]["MilestoneReward"][];
+      /** @description Rewards on milestones the player has not reached. */
+      locked_rewards: components["schemas"]["MilestoneReward"][];
+      /**
+       * Format: date-time
+       * @description When the player reached `current_milestone` this period. Null when `current_milestone` is null, and for a player with no purchases yet this period (even if they hold a 0-point milestone).
+       * @example 2026-11-14T18:22:05+00:00
+       */
+      milestone_reached_at: null | string;
+    };
+    /** @description A short summary of the basket player's Milestones progress. Only returned by `getBasket`, and only when the basket has an authenticated player and the store has an active program. Use `getMilestoneProgress` for the full detail. */
+    BasketMilestoneSummary: {
+      /** @example 181 */
+      program_id: number;
+      /** @example Points */
+      point_term: string;
+      /** @example 620 */
+      point_balance: number;
+      /**
+       * @description The highest milestone at or below `point_balance`. Null if none.
+       * @example 13
+       */
+      current_milestone_id: null | number;
+      /**
+       * @description The lowest milestone above `point_balance`. Null if the player has reached the highest one.
+       * @example 14
+       */
+      next_milestone_id: null | number;
+      /**
+       * @description Points still needed to reach the next milestone. Null when `next_milestone_id` is null.
+       * @example 880
+       */
+      points_to_next_milestone: null | number;
+    };
   };
   responses: never;
   parameters: {
@@ -1419,6 +2082,32 @@ export interface operations {
     requestBody?: {
       content: {
         "application/json": {
+          /**
+           * @description The username of the player the basket is being created for.
+           * @example Notch
+           */
+          username?: string | null;
+          /**
+           * @description The platform ID of the player the basket is being created for. Requires basic authentication (private key).
+           * @example 069a79f4-44e9-4726-a5be-fca90e38aaf5
+           */
+          username_id?: string | null;
+          /**
+           * Format: email
+           * @description The email address to associate with the basket.
+           * @example player@example.com
+           */
+          email?: string | null;
+          /**
+           * @description If true, the user will not be able to change the email address during checkout.
+           * @example false
+           */
+          email_immutable?: boolean | null;
+          /**
+           * @description The IP address of the user the basket is being created for. Must be a valid IPv4 or IPv6 address. Requires basic authentication (private key).
+           * @example 127.0.0.1
+           */
+          ip_address?: string | null;
           /**
            * @description A URL the user can return to when checkout is completed.
            * @example https://example.tebex.io/thank-you
@@ -1520,12 +2209,14 @@ export interface operations {
           "application/json": components["schemas"]["DynamicPackagesResponse"];
         };
       };
-      /** @description The provided request is invalid. The error response will include detail as to which parameter failed validation. */
+      /** @description The request is invalid. The error response will include detail as to which parameter failed validation. This is also returned when basic auth credentials are missing ("Basic auth credentials are required") or when `category_id` is not a dynamic category ("The specified category is not a dynamic category."). */
       422: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
       };
     };
   };
@@ -1619,8 +2310,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description The basket identifier. */
-        basketIdent: components["parameters"]["basketIdent"];
+        /** @description The ID or slug of the category to fetch. */
+        categoryId: string;
       };
       cookie?: never;
     };
@@ -1632,7 +2323,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CategoryResponse"];
+          "application/json": components["schemas"]["SingleCategoryResponse"];
         };
       };
     };
@@ -1655,7 +2346,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CategoryResponse"];
+          "application/json": components["schemas"]["SingleCategoryResponse"];
         };
       };
     };
@@ -1680,7 +2371,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CategoryResponse"];
+          "application/json": components["schemas"]["SingleCategoryResponse"];
         };
       };
     };
@@ -1690,7 +2381,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        /** @description The package's ID or slug. */
+        /** @description The package's `ident` (recommended, e.g. `pkg_12_456`) or numeric ID. */
         packageId: string;
       };
       cookie?: never;
@@ -1703,7 +2394,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PackageResponse"];
+          "application/json": components["schemas"]["SinglePackageResponse"];
         };
       };
     };
@@ -2039,7 +2730,10 @@ export interface operations {
     requestBody?: {
       content: {
         "application/json": {
-          /** @example 6276316 */
+          /**
+           * @description The package's `ident` (recommended) or numeric ID. `ident` is required for external packages. Send the `ident` exactly as returned by the package endpoints.
+           * @example pkg_12_456
+           */
           package_id: string;
           /** @example 1 */
           quantity: number;
@@ -2058,10 +2752,19 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Basket"];
+          "application/json": components["schemas"]["BasketResponse"];
         };
       };
-      /** @description The provided request is invalid. The error response will include detail as to which parameter failed validation. */
+      /** @description The ident is unknown or does not match a package in this store ("The selected id is invalid."). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The provided request is invalid. The error response will include detail as to which parameter failed validation. A malformed `package_id` fails with "package_id must be a package ID or ident." */
       422: {
         headers: {
           [name: string]: unknown;
@@ -2083,7 +2786,10 @@ export interface operations {
     requestBody?: {
       content: {
         "application/json": {
-          /** @example 6276316 */
+          /**
+           * @description The package's `ident` (recommended) or numeric ID.
+           * @example pkg_12_456
+           */
           package_id?: string;
         };
       };
@@ -2095,7 +2801,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Basket"];
+          "application/json": components["schemas"]["BasketResponse"];
         };
       };
       /** @description The provided request is invalid. The error response will include detail as to which parameter failed validation. */
@@ -2114,6 +2820,8 @@ export interface operations {
       path: {
         /** @description The basket identifier. */
         basketIdent: components["parameters"]["basketIdent"];
+        /** @description The package's `ident` (recommended) or numeric ID. */
+        packageId: string;
       };
       cookie?: never;
     };
@@ -2191,6 +2899,329 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ModulesResponse"];
+        };
+      };
+    };
+  };
+  getSales: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the active sales. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SalesResponse"];
+        };
+      };
+      /** @description The store identifier is invalid. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getRecentPayments: {
+    parameters: {
+      query?: {
+        /** @description The number of payments to return, from 1 to 50. */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the recent payments. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecentPaymentsResponse"];
+        };
+      };
+    };
+  };
+  getTopCustomer: {
+    parameters: {
+      query?: {
+        /** @description The period to rank customers over. `none` covers all time. */
+        period?: "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "none";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the top customer, or null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TopCustomerResponse"];
+        };
+      };
+    };
+  };
+  getCommunityGoals: {
+    parameters: {
+      query?: {
+        /** @description Only return goals with these statuses, e.g. `status[]=active&status[]=completed`. A single `status=active` is also accepted. With no filter, all goals are returned. */
+        "status[]"?: ("active" | "completed" | "disabled")[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the community goals. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommunityGoalsResponse"];
+        };
+      };
+    };
+  };
+  getCommunityGoal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The community goal ID. */
+        communityGoalId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the community goal. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommunityGoalResponse"];
+        };
+      };
+      /** @description No community goal with that ID exists for this account. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "status": 404,
+           *       "type": "about:blank",
+           *       "title": "Community goal not found",
+           *       "detail": "No community goal with that ID exists for this account"
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getMilestoneProgram: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the active program. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": {
+           *         "id": 181,
+           *         "name": "Loyalty Rewards",
+           *         "description": "Earn points on every purchase and unlock rewards.",
+           *         "point_term": "Points",
+           *         "base_earning_rate": 10,
+           *         "include_free_packages": false,
+           *         "free_package_points": 0,
+           *         "start_time": "2026-11-01T00:00:00+00:00",
+           *         "expire_time": null,
+           *         "status": "active",
+           *         "rolling_period": "monthly",
+           *         "current_period_start": "2026-11-01T00:00:00+00:00",
+           *         "next_period_start": "2026-12-01T00:00:00+00:00",
+           *         "milestones": [
+           *           {
+           *             "id": 12,
+           *             "name": "Bronze",
+           *             "image_url": "https://cdn.example.com/milestones/images/abc123.png",
+           *             "point_threshold": 0,
+           *             "rewards": [
+           *               {
+           *                 "id": 55,
+           *                 "milestone_id": 12,
+           *                 "package_id": 100,
+           *                 "type": "free",
+           *                 "discount_percentage": 100
+           *               }
+           *             ]
+           *           },
+           *           {
+           *             "id": 13,
+           *             "name": "Silver",
+           *             "image_url": null,
+           *             "point_threshold": 500,
+           *             "rewards": [
+           *               {
+           *                 "id": 56,
+           *                 "milestone_id": 13,
+           *                 "package_id": 101,
+           *                 "type": "unlocked",
+           *                 "discount_percentage": null
+           *               },
+           *               {
+           *                 "id": 57,
+           *                 "milestone_id": 13,
+           *                 "package_id": 102,
+           *                 "type": "exclusive",
+           *                 "discount_percentage": null
+           *               }
+           *             ]
+           *           },
+           *           {
+           *             "id": 14,
+           *             "name": "Gold",
+           *             "image_url": null,
+           *             "point_threshold": 1500,
+           *             "rewards": [
+           *               {
+           *                 "id": 58,
+           *                 "milestone_id": 14,
+           *                 "package_id": 103,
+           *                 "type": "free",
+           *                 "discount_percentage": 100
+           *               }
+           *             ]
+           *           }
+           *         ]
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["MilestoneProgramResponse"];
+        };
+      };
+      /** @description The store has no active Milestones program, or the webstore token is not recognised. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getMilestoneProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The basket identifier. */
+        basketIdent: components["parameters"]["basketIdent"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response returns the player's progress, or null when the store has no active program. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MilestoneProgressResponse"];
+        };
+      };
+      /** @description The basket belongs to a different webstore. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "status": 400,
+           *       "type": "about:blank",
+           *       "title": "This basket doesn't belong to this account",
+           *       "detail": "Please use the correct accountIdentifier"
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The basket has no player. Authenticate the basket with `getBasketAuthUrl` (or create it with `username_id` using basic auth) first. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "status": 401,
+           *       "type": "about:blank",
+           *       "title": "Basket not authenticated",
+           *       "detail": "The basket has no authenticated player; call /auth before requesting milestone progress"
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The basket or the webstore token is not recognised. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The basket identifier is malformed. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "status": 422,
+           *       "type": "about:blank",
+           *       "title": "Invalid basket identifier provided",
+           *       "detail": "The provided basket identifier is invalid"
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
     };
