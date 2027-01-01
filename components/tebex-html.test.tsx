@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TebexHtml } from "./tebex-html";
 
-// Uses the real isomorphic-dompurify, not a mock — the whole point of this
+// Uses the real sanitizer, not a mock — the whole point of this
 // component is the sanitization behavior, so exercising the actual library
-// (it has no network calls or other reason to mock) is the only way to
+// is the only way to
 // prove it works rather than just that it was called.
 
 describe("TebexHtml — renders safe HTML", () => {
@@ -59,7 +59,7 @@ describe("TebexHtml — sanitization", () => {
       <TebexHtml html={'<a href="javascript:alert(1)">click me</a>'} />,
     );
 
-    // DOMPurify removes the href attribute entirely rather than leaving a
+    // The href attribute is removed entirely rather than leaving a
     // neutered value — either way, no javascript: URL should survive.
     const link = container.querySelector("a");
     expect(link?.getAttribute("href") ?? "").not.toMatch(/^javascript:/i);
