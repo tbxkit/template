@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 # Builds the app in demo mode, starts it, and opens the pages that render
-# Tebex-authored HTML. Run on the oldest Node the app supports (see the
-# `min-node` job in .github/workflows/ci.yml): a dependency that only loads on
-# newer Node (e.g. `require()` of an ES module) passes every other check on the
-# latest Node and then gives a 500 on every page in production.
+# Tebex-authored HTML.
+#
+# The build runs on the Node that is installed; the server runs on
+# RUNTIME_NODE (a version such as 20.9.0), as on a host whose runtime is older
+# than its build image. A dependency that only loads on newer Node (e.g.
+# `require()` of an ES module) passes every other check on the latest Node and
+# then gives a 500 on every page in production. See the `runtime-node` job in
+# .github/workflows/ci.yml.
 set -euo pipefail
 
 PORT="${PORT:-3200}"
 DEMO_MODE=1 npm run build
 
-DEMO_MODE=1 npx next start --port "$PORT" >serve-check.log 2>&1 &
+if [ -n "${RUNTIME_NODE:-}" ]; then
+  node_bin=$(npx --yes --package "node@$RUNTIME_NODE" -c 'command -v node')
+else
+  node_bin=$(command -v node)
+fi
+echo "serving with $("$node_bin" -v)"
+
+DEMO_MODE=1 "$node_bin" node_modules/next/dist/bin/next start --port "$PORT" >serve-check.log 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 
