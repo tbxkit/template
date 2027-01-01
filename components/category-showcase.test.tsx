@@ -17,7 +17,7 @@ function buildCategory(overrides: Partial<Category> = {}): Category {
 
 describe("CategoryShowcase", () => {
   it("renders a section heading above the category grid", () => {
-    render(<CategoryShowcase categories={[]} currency="USD" />);
+    render(<CategoryShowcase categories={[]} currency="USD" locale="en" />);
 
     expect(
       screen.getByRole("heading", { name: "Shop our packages" }),
@@ -29,6 +29,7 @@ describe("CategoryShowcase", () => {
       <CategoryShowcase
         categories={[buildCategory({ id: 1, name: "Ranks" })]}
         currency="USD"
+        locale="en"
       />,
     );
 

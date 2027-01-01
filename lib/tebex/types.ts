@@ -30,6 +30,11 @@ export interface Webstore {
   logo: string | null;
   currency: string;
   lang: string;
+  /**
+   * `lang` as a locale `Intl` can format with, or "en" if Tebex reports
+   * something unusable. Use this for prices and dates, `lang` for `<html>`.
+   */
+  locale: string;
   /** True if the store is currently disabled for purchases in the Tebex dashboard. */
   disabled: boolean;
   /** e.g. "Minecraft: Java Edition" */
@@ -131,6 +136,10 @@ export interface BasketPackage extends BaseItem {
   image: string | null;
   quantity: number;
   price: number;
+  /** True if this line is a gift, even when Tebex doesn't say for whom. */
+  is_gift: boolean;
+  /** The player this line is gifted to; null for an ordinary line. */
+  gift_username: string | null;
 }
 
 export interface Coupon {
@@ -166,6 +175,11 @@ export interface Basket {
    * There's no endpoint to attach/change this on a basket after creation.
    */
   username: string | null;
+  /**
+   * Tebex's hosted checkout page for this basket (`links.checkout`). Per the
+   * schema it's absent once the basket has been paid for, hence nullable.
+   */
+  checkout_url: string | null;
 }
 
 /**
@@ -188,4 +202,15 @@ export interface Category extends BaseItem {
   image_url: string | null;
   /** Owner-configured presentation, set in the Tebex dashboard. Anything other than "list" is treated as "grid". */
   display_type: CategoryDisplayType;
+}
+
+/**
+ * Something in a visitor's basket that couldn't be moved to the new basket
+ * they got by changing their username — see `lib/tebex/sign-in.ts`.
+ */
+export interface LeftBehindItem {
+  name: string;
+  /** Null for a coupon, gift card or creator code. */
+  packageId: number | null;
+  reason: "needs-options" | "unknown-recipient" | "refused";
 }

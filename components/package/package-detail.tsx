@@ -5,21 +5,21 @@ import { AddToBasketButton } from "./add-to-basket-button";
 import { PackageBadge } from "./package-badge";
 import { PackagePrice } from "./package-price";
 
-const expirationFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "long",
-});
-
-function formatExpiration(expirationDate: string): string {
-  return expirationFormatter.format(new Date(expirationDate));
+function formatExpiration(expirationDate: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+    new Date(expirationDate),
+  );
 }
 
 export function PackageDetail({
   pkg,
   currency,
+  locale,
   supportsGifting = false,
 }: {
   pkg: Package;
   currency: string;
+  locale: string;
   /** `webstore.supports_gifting` — see AddToBasketButton's `canGift` doc comment. */
   supportsGifting?: boolean;
 }) {
@@ -46,7 +46,7 @@ export function PackageDetail({
         <PackageBadge type={pkg.type} className="mt-3" />
         {pkg.expiration_date ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Available until {formatExpiration(pkg.expiration_date)}
+            Available until {formatExpiration(pkg.expiration_date, locale)}
           </p>
         ) : null}
         <PackagePrice
@@ -54,6 +54,7 @@ export function PackageDetail({
           totalPrice={pkg.total_price}
           discount={pkg.discount}
           currency={currency}
+          locale={locale}
           className="mt-2 block text-xl font-medium text-primary"
         />
         <AddToBasketButton

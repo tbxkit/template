@@ -113,6 +113,7 @@ function buildRawBasket(overrides: Partial<RawBasket> = {}): RawBasket {
     giftcards: [{ card_number: "0127 0244 7210 1111" }],
     creator_code: "some-creator",
     username: "Notch",
+    links: { checkout: "https://pay.tebex.io/checkout/1a" },
     ...overrides,
   };
 }
@@ -303,11 +304,28 @@ describe("mapWebstore", () => {
       logo: "https://example.com/logo.png",
       currency: "EUR",
       lang: "en",
+      locale: "en",
       disabled: false,
       platform_type: "Minecraft: Java Edition",
       supports_usernames: true,
       supports_gifting: true,
     });
+  });
+
+  it.each([
+    ["nl", "nl"],
+    ["pt-BR", "pt-BR"],
+    ["en_GB", "en-GB"],
+    ["", "en"],
+    [undefined, "en"],
+    [42, "en"],
+    ["not a language", "en"],
+    // Well-formed, but no such language: Intl would use the machine's own.
+    ["xx", "en"],
+  ])("derives a usable locale from lang %j", (lang, locale) => {
+    const result = mapWebstore({ ...buildRawWebstore(), lang });
+
+    expect(result.locale).toBe(locale);
   });
 
   it("maps a disabled store's flag through as true", () => {
@@ -326,6 +344,7 @@ describe("mapWebstore", () => {
       logo: null,
       currency: "USD",
       lang: "en",
+      locale: "en",
       disabled: false,
       platform_type: "",
       supports_usernames: false,
@@ -771,12 +790,15 @@ describe("mapBasket", () => {
           image: "https://example.com/package.png",
           quantity: 2,
           price: 16,
+          is_gift: false,
+          gift_username: null,
         },
       ],
       coupons: [{ code: "SAVE10" }],
       giftcards: [{ card_number: "0127 0244 7210 1111" }],
       creator_code: "some-creator",
       username: "Notch",
+      checkout_url: "https://pay.tebex.io/checkout/1a",
     });
   });
 
@@ -795,6 +817,7 @@ describe("mapBasket", () => {
       giftcards: [],
       creator_code: null,
       username: null,
+      checkout_url: null,
     });
   });
 
@@ -822,6 +845,43 @@ describe("mapBasket", () => {
     const result = mapBasket(buildRawBasket({ complete: true }));
 
     expect(result.complete).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    {},
+    { checkout: "javascript:alert(1)" },
+    { checkout: 7 },
+  ])("maps unusable checkout links (%j) to null", (links) => {
+    const result = mapBasket(
+      buildRawBasket({ links: links as RawBasket["links"] }),
+    );
+
+    expect(result.checkout_url).toBeNull();
+  });
+
+  it("keeps a gift recognizable even when only the recipient's id is known", () => {
+    const result = mapBasket(
+      buildRawBasket({
+        packages: [
+          buildRawBasketPackage({
+            in_basket: { quantity: 1, price: 5, gift_username: "Alex" },
+          }),
+          buildRawBasketPackage({
+            in_basket: { quantity: 1, price: 5, gift_username_id: "99" },
+          }),
+        ],
+      }),
+    );
+
+    expect(result.packages[0]).toMatchObject({
+      is_gift: true,
+      gift_username: "Alex",
+    });
+    expect(result.packages[1]).toMatchObject({
+      is_gift: true,
+      gift_username: null,
+    });
   });
 
   it("maps a package with a missing in_basket to zero-value quantity/price", () => {
@@ -878,7 +938,15 @@ describe("mapBasket — adversarial input", () => {
     );
 
     expect(result.packages).toEqual([
-      { id: 0, name: "", image: null, quantity: 0, price: 0 },
+      {
+        id: 0,
+        name: "",
+        image: null,
+        quantity: 0,
+        price: 0,
+        is_gift: false,
+        gift_username: null,
+      },
     ]);
     expect(result.coupons).toEqual([{ code: "" }]);
     expect(result.giftcards).toEqual([{ card_number: "" }]);

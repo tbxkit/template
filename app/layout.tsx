@@ -1,12 +1,14 @@
 import DOMPurify from "isomorphic-dompurify";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { DemoBanner } from "@/components/demo-banner";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { StoreDisabledBanner } from "@/components/store-disabled-banner";
 import { ToastProvider } from "@/components/toast-provider";
 import { SITE_URL } from "@/lib/site";
 import { getCategories, getWebstore } from "@/lib/tebex";
+import { isDemoMode } from "@/lib/tebex/demo";
 import { getCurrentBasket, getCurrentUsername } from "@/lib/tebex/session";
 import "./globals.css";
 
@@ -42,6 +44,9 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${webstore.name}`,
     },
     description,
+    // Sample data has no business in search results. Pages with a `robots` of
+    // their own are all noindex as well.
+    robots: isDemoMode() ? { index: false } : undefined,
     icons: webstore.logo ? { icon: webstore.logo } : undefined,
     openGraph: {
       type: "website",
@@ -85,6 +90,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        {isDemoMode() ? <DemoBanner /> : null}
         {webstore.disabled ? <StoreDisabledBanner /> : null}
         <Header
           webstore={webstore}
@@ -92,6 +98,25 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           itemCount={itemCount}
           username={username}
         />
+        {/*
+          Pages stream in behind loading.tsx, and swapping them in takes
+          JavaScript: without it /cart never gets past its skeleton. This
+          layout isn't streamed, so it can still offer a filled basket's way
+          to payment.
+        */}
+        {itemCount > 0 && basket?.checkout_url ? (
+          <noscript>
+            <p className="border-b border-border bg-card px-6 py-3 text-center text-sm text-card-foreground">
+              This store needs JavaScript to browse.{" "}
+              <a
+                href={basket.checkout_url}
+                className="focus-ring rounded-sm font-medium underline underline-offset-2"
+              >
+                Check out your basket on Tebex
+              </a>
+            </p>
+          </noscript>
+        ) : null}
         <main id="main-content" className="flex-1">
           {/*
             Scoped to `main` rather than the whole body: the only current

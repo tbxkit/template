@@ -1,22 +1,35 @@
 import Image from "next/image";
 import { formatCurrency } from "@/lib/tebex/currency";
 import type { Basket, BasketPackage } from "@/lib/tebex/types";
+import { QuantityForm } from "./quantity-form";
 import { RemoveFromBasketButton } from "./remove-from-basket-button";
 
 export function BasketSummary({
   basket,
   currency,
+  locale,
+  editableQuantityIds = [],
 }: {
   basket: Basket;
   currency: string;
+  locale: string;
+  /** Packages whose quantity may be edited — see lib/tebex/quantity.ts. */
+  editableQuantityIds?: number[];
 }) {
-  const total = formatCurrency(basket.total_price, currency);
+  const total = formatCurrency(basket.total_price, currency, locale);
 
   return (
     <div>
       <ul>
         {basket.packages.map((item) => (
-          <BasketItem key={item.id} item={item} currency={currency} />
+          <BasketItem
+            // The same package can be listed again as a gift.
+            key={`${item.id}:${item.gift_username ?? ""}`}
+            item={item}
+            currency={currency}
+            locale={locale}
+            canEditQuantity={editableQuantityIds.includes(item.id)}
+          />
         ))}
       </ul>
       <div className="flex items-center justify-between border-t border-border pt-4">
@@ -32,11 +45,15 @@ export function BasketSummary({
 function BasketItem({
   item,
   currency,
+  locale,
+  canEditQuantity,
 }: {
   item: BasketPackage;
   currency: string;
+  locale: string;
+  canEditQuantity: boolean;
 }) {
-  const price = formatCurrency(item.price, currency);
+  const price = formatCurrency(item.price, currency, locale);
 
   return (
     <li className="flex items-center gap-4 border-b border-border py-4 last:border-b-0">
@@ -54,7 +71,22 @@ function BasketItem({
       </div>
       <div className="flex-1">
         <p className="text-sm font-medium text-card-foreground">{item.name}</p>
-        <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+        {item.gift_username ? (
+          <p className="text-sm text-muted-foreground">
+            Gift for {item.gift_username}
+          </p>
+        ) : null}
+        {canEditQuantity ? (
+          <div className="mt-1">
+            <QuantityForm
+              packageId={item.id}
+              name={item.name}
+              quantity={item.quantity}
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+        )}
         <div className="mt-1">
           <RemoveFromBasketButton packageId={item.id} />
         </div>

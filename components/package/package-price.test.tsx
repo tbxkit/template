@@ -6,7 +6,7 @@ import { PackagePrice } from "./package-price";
 // produces, so assertions stay correct across locales/OSes without ever
 // mocking Intl.NumberFormat or hardcoding a locale-specific string.
 function formatExpected(amount: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en", {
     style: "currency",
     currency,
   }).format(amount);
@@ -56,6 +56,7 @@ const defaultProps = {
   totalPrice: 10,
   discount: 0,
   currency: "USD",
+  locale: "en",
 };
 
 describe("PackagePrice — normal rendering", () => {
@@ -240,7 +241,7 @@ describe("PackagePrice — currency handling", () => {
     // rather than pattern-matching the formatted string (a "," can be a
     // thousands separator as easily as a decimal one).
     expect(
-      new Intl.NumberFormat(undefined, {
+      new Intl.NumberFormat("en", {
         style: "currency",
         currency: "JPY",
       }).resolvedOptions().maximumFractionDigits,
@@ -272,6 +273,24 @@ describe("PackagePrice — currency handling", () => {
     expect(() =>
       render(<PackagePrice {...defaultProps} currency="NOT-A-CURRENCY" />),
     ).toThrow();
+  });
+});
+
+describe("PackagePrice — store language", () => {
+  it("formats both prices in the store's language, not the runtime's", () => {
+    render(
+      <PackagePrice
+        {...defaultProps}
+        basePrice={1234.5}
+        totalPrice={1000}
+        discount={234.5}
+        currency="EUR"
+        locale="nl"
+      />,
+    );
+
+    expect(screen.getByText("€ 1.234,50")).toBeInTheDocument();
+    expect(screen.getByText("€ 1.000,00")).toBeInTheDocument();
   });
 });
 

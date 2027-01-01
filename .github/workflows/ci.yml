@@ -36,19 +36,22 @@ jobs:
 
       - run: npm run test
 
-  # End-to-end tests (Playwright + a local fixture Tebex server) run locally
-  # via `npm run test:e2e`. They need no secret to run in CI either — the
-  # fixture server replaces Tebex and TEBEX_PUBLIC_TOKEN=test is enough — so
-  # this job can be enabled later by uncommenting it.
-  #
-  # e2e:
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         cache: npm
-  #     - run: npm ci
-  #     - run: npx playwright install --with-deps chromium
-  #     - run: npm run test:e2e
+  # End-to-end tests (Playwright) against a production build: the Playwright
+  # config runs `next build` and `next start` itself. Needs no secret — a local
+  # fixture server replaces Tebex (see playwright.config.ts), so this also runs
+  # on pull requests from forks.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:e2e

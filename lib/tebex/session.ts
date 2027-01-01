@@ -15,18 +15,42 @@ const USERNAME_COOKIE = "tebex_username";
 const USERNAME_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 1 week, matching the basket cookie
 
 /**
- * Read-only: safe to call from Server Components, layouts, and Server
- * Actions. Never creates a basket or writes a cookie — Next.js only allows
- * cookie writes from a Server Action/Route Handler, and a visitor who
- * hasn't added anything yet shouldn't get a basket created just by loading
- * a page. Returns `null` if there's no cookie yet or the basket has expired.
+ * Read-only: the basket this visitor's cookie points at, **even if it has
+ * already been paid for**. Only the checkout return page wants that; every
+ * other caller means "the basket being filled" — use `getCurrentBasket`.
  */
-export async function getCurrentBasket(): Promise<Basket | null> {
+export async function getSessionBasket(): Promise<Basket | null> {
   const store = await cookies();
   const ident = store.get(BASKET_COOKIE)?.value;
   if (!ident) return null;
 
   return getBasket(ident);
+}
+
+/**
+ * Read-only: safe to call from Server Components, layouts, and Server
+ * Actions. Never creates a basket or writes a cookie — Next.js only allows
+ * cookie writes from a Server Action/Route Handler, and a visitor who
+ * hasn't added anything yet shouldn't get a basket created just by loading
+ * a page. Returns `null` if there's no cookie yet, the basket has expired,
+ * or it has already been paid for: a completed basket can't be changed or
+ * bought again, so nothing may present it as open.
+ */
+export async function getCurrentBasket(): Promise<Basket | null> {
+  const basket = await getSessionBasket();
+  return basket?.complete ? null : basket;
+}
+
+/** Only callable from a Server Action or Route Handler (writes a cookie). */
+export async function setCurrentBasket(basket: Basket): Promise<void> {
+  const store = await cookies();
+  store.set(BASKET_COOKIE, basket.ident, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: BASKET_COOKIE_MAX_AGE,
+  });
 }
 
 /**
@@ -41,14 +65,15 @@ export async function ensureBasket(): Promise<Basket> {
 
   if (ident) {
     const existing = await getBasket(ident);
-    if (existing) return existing;
+    if (existing && !existing.complete) return existing;
     // The cookie pointed at an ident Tebex no longer recognizes (expired or
-    // otherwise gone) — falling through to create a fresh one is the
-    // intended, transparent recovery, not an error, but worth a debug trace
-    // since it explains why a visitor's basket ident changed mid-session.
+    // otherwise gone), or at a basket that's already paid for — falling
+    // through to create a fresh one is the intended, transparent recovery,
+    // not an error, but worth a debug trace since it explains why a
+    // visitor's basket ident changed mid-session.
     logger.debug(
-      { basketIdent: redactBasketIdent(ident) },
-      "Basket cookie pointed at an expired/missing basket; creating a new one",
+      { basketIdent: redactBasketIdent(ident), complete: existing?.complete },
+      "Basket cookie pointed at a missing/completed basket; creating a new one",
     );
   }
 
@@ -60,17 +85,11 @@ export async function ensureBasket(): Promise<Basket> {
   // mechanical "use it if we have it" half.
   const username = store.get(USERNAME_COOKIE)?.value;
   const created = await createBasket(username);
-  logger.info(
+  logger.debug(
     { basketIdent: redactBasketIdent(created.ident), username },
     "Basket created",
   );
-  store.set(BASKET_COOKIE, created.ident, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: BASKET_COOKIE_MAX_AGE,
-  });
+  await setCurrentBasket(created);
   return created;
 }
 
@@ -99,9 +118,10 @@ export async function getEffectiveUsername(): Promise<string | null> {
 }
 
 /**
- * Only callable from a Server Action or Route Handler. Called once by the
- * login form's Server Action; `ensureBasket` picks it up the next time a
- * basket actually needs creating.
+ * Only callable from a Server Action or Route Handler. `ensureBasket` picks
+ * it up the next time a basket actually needs creating. Doesn't affect a
+ * basket that already exists — sign a visitor in through `signInAs`
+ * (`./sign-in.ts`), which handles that.
  */
 export async function setCurrentUsername(username: string): Promise<void> {
   const store = await cookies();
@@ -112,18 +132,6 @@ export async function setCurrentUsername(username: string): Promise<void> {
     path: "/",
     maxAge: USERNAME_COOKIE_MAX_AGE,
   });
-}
-
-/**
- * Clears the basket-ident cookie once a basket is done being useful (e.g.
- * after a completed checkout) so the next add-to-basket call starts a fresh
- * one. Only callable from a Server Action or Route Handler, same as
- * `ensureBasket`. Does not touch the basket on Tebex's side — a completed
- * basket is left as-is; this only stops this visitor from reusing its ident.
- */
-export async function clearBasketSession(): Promise<void> {
-  const store = await cookies();
-  store.delete(BASKET_COOKIE);
 }
 
 /**

@@ -7,6 +7,8 @@ import { BasketSummary } from "./basket-summary";
 vi.mock("./remove-from-basket-action", () => ({
   removeFromBasketAction: vi.fn(),
 }));
+// So does QuantityForm.
+vi.mock("./update-quantity-action", () => ({ updateQuantityAction: vi.fn() }));
 
 function buildItem(overrides: Partial<BasketPackage> = {}): BasketPackage {
   return {
@@ -15,6 +17,8 @@ function buildItem(overrides: Partial<BasketPackage> = {}): BasketPackage {
     image: null,
     quantity: 1,
     price: 10,
+    is_gift: false,
+    gift_username: null,
     ...overrides,
   };
 }
@@ -32,6 +36,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
     total_price: 10,
     currency: "USD",
     username: null,
+    checkout_url: null,
     ...overrides,
   };
 }
@@ -42,7 +47,7 @@ function buildBasket(overrides: Partial<Basket> = {}): Basket {
 // currency symbol and amount are joined by U+202F/U+00A0 in the DOM — which
 // RTL's string matchers normalize on the DOM side but not the expected side.
 function money(amount: number, currency = "USD"): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en", {
     style: "currency",
     currency,
   }).format(amount);
@@ -62,7 +67,7 @@ describe("BasketSummary", () => {
         buildItem({ id: 2, name: "Starter Kit", quantity: 1 }),
       ],
     });
-    render(<BasketSummary basket={basket} currency="USD" />);
+    render(<BasketSummary basket={basket} currency="USD" locale="en" />);
 
     expect(screen.getByText("VIP Rank")).toBeInTheDocument();
     expect(screen.getByText("Starter Kit")).toBeInTheDocument();
@@ -70,12 +75,48 @@ describe("BasketSummary", () => {
     expect(screen.getByText("Qty: 1")).toBeInTheDocument();
   });
 
+  it("offers a quantity field only for the packages that allow it", () => {
+    const basket = buildBasket({
+      packages: [
+        buildItem({ id: 1, name: "VIP Rank", quantity: 1 }),
+        buildItem({ id: 2, name: "Crate Key", quantity: 4 }),
+      ],
+    });
+    render(
+      <BasketSummary
+        basket={basket}
+        currency="USD"
+        locale="en"
+        editableQuantityIds={[2]}
+      />,
+    );
+
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
+    expect(
+      screen.getByRole("spinbutton", { name: "Quantity of Crate Key" }),
+    ).toHaveValue(4);
+    expect(screen.getByText("Qty: 1")).toBeInTheDocument();
+  });
+
+  it("says who a gift is for", () => {
+    const basket = buildBasket({
+      packages: [
+        buildItem(),
+        buildItem({ is_gift: true, gift_username: "Alex" }),
+      ],
+    });
+    render(<BasketSummary basket={basket} currency="USD" locale="en" />);
+
+    expect(screen.getAllByText("VIP Rank")).toHaveLength(2);
+    expect(screen.getByText("Gift for Alex")).toBeInTheDocument();
+  });
+
   it("shows each line-item price and the basket total in the store currency", () => {
     const basket = buildBasket({
       packages: [buildItem({ name: "VIP Rank", price: 12.5 })],
       total_price: 30,
     });
-    render(<BasketSummary basket={basket} currency="USD" />);
+    render(<BasketSummary basket={basket} currency="USD" locale="en" />);
 
     const row = screen.getByText("VIP Rank").closest("li") as HTMLElement;
     expect(hasMoney(row, 12.5)).toBe(true);
@@ -91,7 +132,7 @@ describe("BasketSummary", () => {
         buildItem({ id: 2, name: "B" }),
       ],
     });
-    render(<BasketSummary basket={basket} currency="USD" />);
+    render(<BasketSummary basket={basket} currency="USD" locale="en" />);
 
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
   });
@@ -101,6 +142,7 @@ describe("BasketSummary", () => {
       <BasketSummary
         basket={buildBasket({ packages: [buildItem({ image: null })] })}
         currency="USD"
+        locale="en"
       />,
     );
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -116,6 +158,7 @@ describe("BasketSummary", () => {
           ],
         })}
         currency="USD"
+        locale="en"
       />,
     );
     expect(screen.getByRole("img", { name: "VIP Rank" })).toBeInTheDocument();
@@ -126,6 +169,7 @@ describe("BasketSummary", () => {
       <BasketSummary
         basket={buildBasket({ packages: [], total_price: 0 })}
         currency="USD"
+        locale="en"
       />,
     );
     expect(screen.getByText("Total")).toBeInTheDocument();

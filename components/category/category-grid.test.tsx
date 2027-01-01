@@ -49,7 +49,7 @@ function buildCategory(overrides: Partial<Category> = {}): Category {
 
 describe("CategoryGrid — empty state", () => {
   it("shows a dedicated empty message when there are no categories", () => {
-    render(<CategoryGrid categories={[]} currency="USD" />);
+    render(<CategoryGrid categories={[]} currency="USD" locale="en" />);
 
     expect(screen.getByText("No categories yet.")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -65,6 +65,7 @@ describe("CategoryGrid — with categories", () => {
           buildCategory({ id: 2, name: "Cosmetics" }),
         ]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -83,6 +84,7 @@ describe("CategoryGrid — with categories", () => {
       <CategoryGrid
         categories={[buildCategory({ packages: [] })]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -100,6 +102,7 @@ describe("CategoryGrid — with categories", () => {
           }),
         ]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -122,6 +125,7 @@ describe("CategoryGrid — with categories", () => {
           }),
         ]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -143,6 +147,7 @@ describe("CategoryGrid — with categories", () => {
           }),
         ]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -167,6 +172,7 @@ describe("CategoryGrid — with categories", () => {
       <CategoryGrid
         categories={[buildCategory({ description: "" })]}
         currency="USD"
+        locale="en"
       />,
     );
 
@@ -182,6 +188,7 @@ describe("CategoryGrid — with categories", () => {
           }),
         ]}
         currency="USD"
+        locale="en"
       />,
     );
 

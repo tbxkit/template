@@ -1,5 +1,5 @@
 import createClient from "openapi-fetch";
-import { logger } from "@/lib/logger";
+import { demoFetch, isDemoMode } from "./demo";
 import type { paths } from "./generated/schema";
 
 // The live Tebex Headless API. Overridable via TEBEX_API_BASE only so the
@@ -9,19 +9,17 @@ const API_BASE =
   process.env.TEBEX_API_BASE?.replace(/\/$/, "") ??
   "https://headless.tebex.io/api";
 
-// The public storefront token is safe to expose (see TEBEX_PUBLIC_TOKEN's
-// own docs), but it still identifies this store's account, so debug logs
-// below redact it from the URL rather than assuming "public" means "fine to
-// repeat in every log line."
-function redactAccountToken(url: string): string {
-  return url.replace(/\/accounts\/[^/]+/, "/accounts/[redacted]");
-}
+// Demo requests are answered by `demoFetch` and never leave the process. The
+// host is one that can't exist, in case one ever did.
+const DEMO_API_BASE = "http://demo.invalid/api";
 
 function accountBaseUrl(): string {
-  const token = process.env.TEBEX_PUBLIC_TOKEN;
+  const token = process.env.TEBEX_PUBLIC_TOKEN?.trim();
 
   if (!token) {
-    throw new Error("TEBEX_PUBLIC_TOKEN is not set");
+    throw new Error(
+      "TEBEX_PUBLIC_TOKEN is not set. Set it to your store's public token, or set DEMO_MODE=1 to run with sample data.",
+    );
   }
 
   return `${API_BASE}/accounts/${token}`;
@@ -33,10 +31,32 @@ function accountBaseUrl(): string {
  * and it keeps the "token missing" check at call-time rather than import-time.
  */
 export function tebexClient() {
+  if (isDemoMode()) {
+    return createClient<paths>({
+      baseUrl: `${DEMO_API_BASE}/accounts/demo`,
+      headers: { "Content-Type": "application/json" },
+      fetch: demoFetch,
+    });
+  }
   return createClient<paths>({
     baseUrl: accountBaseUrl(),
     headers: { "Content-Type": "application/json" },
   });
+}
+
+/**
+ * A non-OK Tebex response. `detail` is Tebex's own explanation when it gave
+ * one (see `extractErrorDetail`) and is safe to show; `message` may instead
+ * contain the request URL, which includes the basket ident.
+ */
+export class TebexRequestError extends Error {
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = "TebexRequestError";
+  }
 }
 
 type TebexResult<T> = { data?: T; error?: unknown; response: Response };
@@ -72,13 +92,18 @@ export async function basketPackageRequest<T>(
   path: string,
   init: RequestInit,
 ): Promise<TebexResult<T>> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const options = {
     ...init,
     headers: { "Content-Type": "application/json", ...init.headers },
-  });
+  };
+  const response = isDemoMode()
+    ? await demoFetch(new Request(`${DEMO_API_BASE}${path}`, options))
+    : await fetch(`${API_BASE}${path}`, options);
 
   if (response.ok) {
-    return { data: (await response.json()) as T, response };
+    // The update-quantity endpoint declares no response body at all.
+    const body = await response.text();
+    return { data: (body ? JSON.parse(body) : null) as T, response };
   }
   const error = await response.json().catch(() => undefined);
   return { error, response };
@@ -90,6 +115,11 @@ export async function basketPackageRequest<T>(
  * Tebex doesn't consistently use 404) resolve to `null` instead of throwing,
  * so route handlers can call Next's `notFound()`. Any other non-OK response
  * throws, rather than being silently swallowed.
+ *
+ * Deliberately does not log: a per-request line here fires on every catalog
+ * read and every basket mutation — pure volume, no operator signal. A
+ * genuine failure is logged once, with business context, by the Server
+ * Action that catches the thrown error (see AGENTS.md → Logging).
  */
 export async function resolveTebexResponse<T>(
   result: Promise<TebexResult<T>>,
@@ -97,26 +127,16 @@ export async function resolveTebexResponse<T>(
 ): Promise<T | null> {
   const { data, error, response } = await result;
 
-  // Every Tebex call funnels through here regardless of call site
-  // (tebexClient or basketPackageRequest), so this is the one place that
-  // can log request/response pairs for all of them without duplicating the
-  // same log call at every index.ts function. Deliberately excludes
-  // response bodies (may carry a visitor's username/basket contents) — the
-  // status/URL pair is enough to correlate against a specific failure
-  // without risking a sensitive payload in the logs.
-  logger.debug(
-    { url: redactAccountToken(response.url), status: response.status },
-    "Tebex API request",
-  );
-
   if (notFoundStatuses.includes(response.status)) {
     return null;
   }
 
   if (!response.ok || data === undefined) {
-    throw new Error(
-      extractErrorDetail(error) ??
+    const detail = extractErrorDetail(error);
+    throw new TebexRequestError(
+      detail ??
         `Tebex API request failed (${response.status}): ${response.url}`,
+      detail,
     );
   }
 

@@ -1,8 +1,10 @@
+import { SITE_URL } from "@/lib/site";
 import {
   basketPackageRequest,
   resolveTebexResponse,
   tebexClient,
 } from "./client";
+import { DEMO_BASKET_PREFIX, isDemoMode } from "./demo";
 import type { components } from "./generated/schema";
 import {
   mapAuthProviders,
@@ -89,6 +91,10 @@ export async function getPackage(id: number): Promise<Package | null> {
 // a live store (not just assumed) — unlike getCategory/getPackage's 422/400,
 // this one does follow the conventional not-found status.
 export async function getBasket(ident: string): Promise<Basket | null> {
+  // Left in the cookie from before a real store was connected. How Tebex
+  // answers an ident of a shape it never issued isn't known, so don't ask.
+  if (ident.startsWith(DEMO_BASKET_PREFIX) && !isDemoMode()) return null;
+
   const { GET } = tebexClient();
   const result = await resolveTebexResponse(
     GET("/baskets/{basketIdent}", {
@@ -102,6 +108,25 @@ export async function getBasket(ident: string): Promise<Basket | null> {
   return mapBasket(result.data);
 }
 
+// Where Tebex's hosted checkout sends the visitor afterwards. Fixed when the
+// basket is created, like `username`. Left out without a real SITE_URL
+// (unset, empty, or localhost): an address Tebex can't send a buyer back to
+// is worse than none, and might get the whole basket refused.
+//
+// `complete_auto_redirect` is deliberately not sent: how it behaves inside the
+// Tebex.js popup, which uses the same basket, isn't confirmed.
+function checkoutReturnUrls(): { complete_url?: string; cancel_url?: string } {
+  if (!URL.canParse(SITE_URL)) return {};
+  const site = new URL(SITE_URL);
+  if (!site.protocol.startsWith("http") || site.hostname === "localhost") {
+    return {};
+  }
+  return {
+    complete_url: new URL("/checkout/complete", site).href,
+    cancel_url: new URL("/cart", site).href,
+  };
+}
+
 export async function createBasket(username?: string): Promise<Basket> {
   const { POST } = tebexClient();
   // `username` isn't declared in the generated schema's createBasket
@@ -111,7 +136,7 @@ export async function createBasket(username?: string): Promise<Basket> {
   // that player identity immediately. Required before any package can be
   // added on username-auth stores (`Webstore.supports_usernames`) — there's
   // no separate endpoint to attach a username to a basket after creation.
-  const body = username ? { username } : undefined;
+  const body = { ...checkoutReturnUrls(), ...(username ? { username } : {}) };
   const result = await resolveTebexResponse(
     POST("/baskets", { ...NO_STORE_OPTIONS, body }),
   );
@@ -224,6 +249,31 @@ export async function removePackageFromBasket(
     throw new Error("Removing package from basket failed: no basket returned");
   }
   return mapBasket(result);
+}
+
+// Same bare-API-root path family as the two above, but a PUT that is declared
+// to return no body — so the caller re-renders from a fresh getBasket instead.
+// The empty not-found list makes a 404 throw: here it means the change didn't
+// happen, never "nothing to show".
+//
+// Addresses a line by package id only, so it can't tell apart two lines of the
+// same package (e.g. one of them a gift).
+export async function updatePackageQuantity(
+  ident: string,
+  packageId: number,
+  quantity: number,
+): Promise<void> {
+  await resolveTebexResponse(
+    basketPackageRequest<unknown>(
+      `/baskets/${encodeURIComponent(ident)}/packages/${packageId}`,
+      {
+        method: "PUT",
+        cache: "no-store",
+        body: JSON.stringify({ quantity }),
+      },
+    ),
+    [],
+  );
 }
 
 // Unlike the basket-packages endpoints above, coupons/gift cards/creator

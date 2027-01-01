@@ -15,6 +15,7 @@ function buildWebstore(overrides: Partial<Webstore> = {}): Webstore {
     logo: null,
     currency: "USD",
     lang: "en",
+    locale: "en",
     disabled: false,
     platform_type: "Minecraft: Java Edition",
     supports_usernames: true,

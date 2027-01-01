@@ -30,6 +30,11 @@ design:
 - **The `?next=` login redirect** is constrained to same-origin relative paths
   by `app/login/safe-redirect.ts` to prevent open redirects.
 
+- **Returning from checkout proves nothing.** `/checkout/complete` can be opened
+  by anyone and Tebex.js events come from the browser, so the page only reports
+  what the basket read from Tebex says. Deliver goods through Tebex, not on the
+  strength of this page.
+
 ## Supported versions
 
 This template is meant to be forked. Fixes land on `main`; there is no
