@@ -58,3 +58,19 @@ Purchase history, multi-currency/locale switching, Route Handlers, middleware,
 a database, and an admin/CMS layer are all deliberate non-goals — see
 `AGENTS.md` and the README. Propose them through the Exception Process, not as
 a surprise in a PR.
+
+## Maintaining
+
+Everything needed to run this project is in this repository and its issues.
+`main` is protected: a change goes in through a pull request with green CI that
+is up to date with `main`. Merging deploys the demo through Vercel.
+
+| When | What happens by itself | What is left for you |
+|---|---|---|
+| Weekly | Dependabot opens update PRs | Merge the green ones. For a red one, fix it on a branch or close it. Read the changelog before a major version |
+| Mondays | [Tebex schema sync](.github/workflows/tebex-schema-sync.yml) opens an issue if Tebex changed its API, with the new types on a branch | Open the PR, go through the checklist in the issue, then merge |
+| After a merge | Vercel deploys, then [Live site](.github/workflows/smoke.yml) opens a few pages | If a page fails, it opens an issue. Use Instant Rollback in Vercel, then revert the merge |
+
+To release, write the notes and tag `main`:
+`gh release create v0.3.0 --target main --generate-notes`. Nothing is published
+to a registry. Forks follow `main` or a tag.
