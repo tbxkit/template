@@ -16,8 +16,8 @@ it actually matters when you're changing that code.
   is a plain `string` in the generated schema (not a union), even though
   `"subscription" | "single"` are the only real values; `Category.display_type`
   defaults anything other than `"list"` to `"grid"`; `Webstore.supports_usernames`/
-  `supports_gifting` are returned by the live API but aren't declared in the
-  generated schema at all; `Category.packages` is typed nullable and
+  `supports_gifting` are now declared in the generated schema, but as
+  optional, so the mapper still defaults them to `false`; `Category.packages` is typed nullable and
   normalizes to `[]`; `Package.media` items with no `url` are dropped. See
   `mapper.ts` and `mapper.test.ts` for the exact handling of each.
 - **`Basket.id` is a JSON number at runtime**, despite the generated schema

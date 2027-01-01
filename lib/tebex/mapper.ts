@@ -58,10 +58,9 @@ function toBoolean(value: unknown, fallback: boolean): boolean {
 
 // --- Webstore ----------------------------------------------------------------
 
-// The generated schema doesn't declare `supports_usernames` / `supports_gifting`
-// on Webstore even though the live API returns both (confirmed against a real
-// store) — read them off the same untyped record rather than typing a second
-// generated-schema shape just for two fields.
+// The generated schema now declares `supports_usernames` / `supports_gifting`
+// on Webstore, but they are optional — they are still read off the untyped
+// record and defaulted to `false` when absent.
 
 // `Intl` throws for a malformed tag, and for a well-formed one it has no data
 // for it silently uses the machine's own locale, which is exactly what naming
