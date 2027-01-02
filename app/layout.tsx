@@ -1,4 +1,3 @@
-import DOMPurify from "isomorphic-dompurify";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { DemoBanner } from "@/components/demo-banner";
@@ -6,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { StoreDisabledBanner } from "@/components/store-disabled-banner";
 import { ToastProvider } from "@/components/toast-provider";
+import { htmlToText } from "@/lib/sanitize-html";
 import { SITE_URL } from "@/lib/site";
 import { getCategories, getWebstore } from "@/lib/tebex";
 import { isDemoMode } from "@/lib/tebex/demo";
@@ -28,9 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // the doc comment on Webstore.description in lib/tebex/types.ts) — <meta
   // description> and Open Graph description need plain text, unlike
   // TebexHtml's rendering path elsewhere, which this doesn't touch.
-  const plainDescription = DOMPurify.sanitize(webstore.description, {
-    ALLOWED_TAGS: [],
-  }).trim();
+  const plainDescription = htmlToText(webstore.description).trim();
   const description =
     plainDescription || `Browse packages and categories at ${webstore.name}.`;
 

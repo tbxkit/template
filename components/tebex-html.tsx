@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 /**
  * Renders a Tebex-authored rich-text field (`Webstore.description`,
@@ -6,7 +6,7 @@ import DOMPurify from "isomorphic-dompurify";
  * escaped text — confirmed against a live store that these fields are HTML
  * from the dashboard's rich text editor (e.g. `"<p>...</p>"`), not plain
  * strings, despite the generated schema typing them as plain `string`.
- * Sanitized with DOMPurify rather than trusted outright: this content comes
+ * Sanitized (lib/sanitize-html.ts) rather than trusted outright: this content comes
  * from the store owner's own Tebex account, not a visitor, but an account
  * compromise or an unexpected change on Tebex's side is still a real enough
  * risk that unsafe HTML shouldn't be injected on their behalf without a
@@ -44,8 +44,8 @@ export function TebexHtml({
   return (
     <article
       className={`prose ${sizeClass} ${className ?? ""}`}
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized via DOMPurify immediately above, not raw input
-      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by sanitizeHtml immediately above, not raw input
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
     />
   );
 }

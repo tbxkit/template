@@ -105,7 +105,7 @@ it actually matters when you're changing that code.
   produces real markup (e.g. `"<p>...</p>"`, `<strong>`, `<a href>`), not
   the plain string the generated schema's type declares. `Package.description`
   and `Category.description` are rendered accordingly via
-  `components/tebex-html.tsx`'s `TebexHtml` (sanitized with DOMPurify before
+  `components/tebex-html.tsx`'s `TebexHtml` (sanitized by `lib/sanitize-html.ts` before
   injection, since this is still externally-influenced HTML even though it
   comes from the store owner's own account rather than a visitor).
   `Webstore.description` is not — its only current consumers

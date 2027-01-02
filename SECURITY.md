@@ -26,7 +26,7 @@ design:
   request-handling layer to attack; all server logic runs through page renders
   and Server Actions.
 - **Tebex-authored HTML** (package/category/store descriptions) is sanitized
-  with DOMPurify in `components/tebex-html.tsx` before rendering.
+  with an allowlist filter (`lib/sanitize-html.ts`, no DOM or jsdom on the server) in `components/tebex-html.tsx` before rendering.
 - **The `?next=` login redirect** is constrained to same-origin relative paths
   by `app/login/safe-redirect.ts` to prevent open redirects.
 
